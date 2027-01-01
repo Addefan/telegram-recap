@@ -43,6 +43,16 @@
     return slides;
   }
 
+  function faceTransform(ctx,i) {
+    ctx.translate(224 + i*352,593);
+    ctx.rotate(i ? .09 : -.09);
+  }
+  function paintFace(ctx,i,face) {
+    // Cover the previous frame inside the solid area of its card.
+    ctx.fillStyle = i ? lime : pink;
+    ctx.fillRect(-95,-135,190,190);
+    ctx.drawImage(face,-94,-134,188,188);
+  }
   function paint(canvas, page, s, art, sticker, faces) {
     const ctx = canvas.getContext('2d');
     const text = [];
@@ -260,13 +270,13 @@
         for (let i = 0; i < 2; i++) {
           const rank = s.ranks[i][0], x = 224 + i*352;
           ctx.save();
-          ctx.translate(x,593);
-          ctx.rotate(i ? .09 : -.09);
+          faceTransform(ctx,i);
           box(-144,-157,300,335,58,ink);
           box(-151,-168,300,335,58,colors[i],7);
           const glyph = rank?.key ? 'Свой эмодзи' : rank?.emoji;
-          if (faces[i]) ctx.drawImage(faces[i],-94,-134,188,188);
+          if (faces[i]) paintFace(ctx,i,faces[i]);
           else caption(glyph || '—',17,rank?.key ? 38 : 136,rank?.key ? 'title' : 'emoji',246,0);
+          if (faces[i] && rank && !rank.key) text.push(rank.emoji);
           if (rank) caption(num(rank.count) + ' ' + plural(rank.count,['раз','раза','раз']),111,43,'label',235,0);
           ctx.restore();
           caption(s.names[i],880,39,'label',313,x);
@@ -381,39 +391,39 @@
     },40);
   }
 
-  // Snapshot a decoded local preview, keeping the PNG export usable even if
-  // a codec cannot be decoded in this browser.
+  // Standard reactions get their own high-resolution clock. Custom images
+  // and video previews are snapshots, so they also work in exported PNGs.
   function loadFaces(session) {
     session.faces = [];
+    session.clips = [];
     document.querySelectorAll('#report .rx-person').forEach((person,i) => {
       const box = person.querySelector('.reaction .rx-glyph');
       if (!box) return;
+      if (box.dataset.emoji) {
+        window.RecapReactions.create(box.dataset.emoji, 256).then(clip => {
+          if (state !== session) return clip.destroy();
+          session.clips[i] = clip;
+          session.faces[i] = clip.canvas;
+          if (session.pages[session.index] === 'reaction') draw();
+        }, () => { /* Keep the native emoji fallback. */ });
+        return;
+      }
       const media = box.querySelector('img,video');
-      const render = (source, sheet = false) => {
+      if (!media) return;
+      const render = () => {
         if (state !== session) return;
         const still = document.createElement('canvas');
         still.width = still.height = 192;
         const ctx = still.getContext('2d');
         try {
-          if (sheet) ctx.drawImage(source,0,0,128,128,0,0,192,192);
-          else ctx.drawImage(source,0,0,192,192);
+          ctx.drawImage(media,0,0,192,192);
           ctx.getImageData(0,0,1,1);
         } catch {return;}
         session.faces[i] = still;
         if (session.pages[session.index] === 'reaction') draw();
       };
-      if (media) {
-        if (media.naturalWidth || media.readyState >= 2) render(media);
-        else media.addEventListener(media.tagName === 'VIDEO' ? 'loadeddata' : 'load',() => render(media),{once:true});
-      } else {
-        const sprite = box.querySelector('.rx-sprite');
-        if (!sprite) return;
-        const url = getComputedStyle(sprite).backgroundImage.match(/data:image\/webp;base64,[a-zA-Z0-9+/=]+/);
-        if (!url) return;
-        const image = new Image();
-        image.onload = () => render(image,true);
-        image.src = url[0];
-      }
+      if (media.naturalWidth || media.readyState >= 2) render();
+      else media.addEventListener(media.tagName === 'VIDEO' ? 'loadeddata' : 'load',render,{once:true});
     });
   }
   function draw() {
@@ -421,9 +431,20 @@
     const {pages, index, summary, art, sticker} = state;
     paint(canvas,pages[index],summary,art,sticker,state.faces);
   }
+  function animateFaces(elapsed) {
+    const ctx = canvas.getContext('2d');
+    state.clips.forEach((clip,i) => {
+      if (!clip.frame(elapsed)) return;
+      ctx.save();
+      faceTransform(ctx,i);
+      paintFace(ctx,i,clip.canvas);
+      ctx.restore();
+    });
+  }
   function show(n) {
     state.index = n;
     state.elapsed = 0;
+    if (state.pages[n] === 'reaction') state.clips.forEach(clip => clip.frame(0));
     state.stamp = performance.now();
     const length = state.pages.length;
     state.meters.forEach((meter, i) => {meter.style.transform = 'scaleX('+(i < n ? 1 : 0)+')'});
@@ -443,6 +464,8 @@
     if (state.elapsed >= duration) {
       if (state.index === state.pages.length - 1) return setPlaying(false);
       show(state.index + 1);
+    } else if (state.pages[state.index] === 'reaction' && !reduce()) {
+      animateFaces(state.elapsed);
     }
     raf = requestAnimationFrame(tick);
   }
@@ -469,6 +492,8 @@
     cancelAnimationFrame(raf);
     clearTimeout(hold);
     releaseAudio();
+    state.clips.forEach(clip => clip.destroy());
+    window.RecapReactions.sync();
     state = null;
     canvas.width = canvas.height = 1;
     canvas.removeAttribute('aria-label');
@@ -536,7 +561,12 @@
     get('save').onclick = e => {
       setPlaying(false);
       const link = e.currentTarget;
+      // Some clips, including 💋, deliberately disappear mid-loop. Use
+      // the resting pose for PNGs, then restore the paused story frame.
+      const animated = state.pages[state.index] === 'reaction' && !reduce();
+      if (animated) animateFaces(0);
       link.href = canvas.toDataURL('image/png');
+      if (animated) animateFaces(state.elapsed);
       setTimeout(() => {link.setAttribute('href','#')},1000);
     };
     viewer.onclick = e => { if (e.target === viewer) close(); };
@@ -578,6 +608,7 @@
     canvas.height = 1920;
     audioLabel('Своя музыка');
     viewer.showModal();
+    window.RecapReactions.sync();
     loadFaces(state);
     show(0);
     setPlaying(!reduce());

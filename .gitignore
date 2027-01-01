@@ -15,6 +15,7 @@ node_modules/
 *.webm
 *.mp4
 *.tgs
+!assets/reactions/*.tgs
 ChatExport*/
 DataExport*/
 result*.json

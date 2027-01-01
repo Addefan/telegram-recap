@@ -16,12 +16,19 @@ test('only the allowlisted public files can be deployed', () => {
   assert.ok(page.includes('<script id="payload" type="application/json">null</script>'));
   assert.ok(page.includes('<div id="report" class="shell" hidden></div>'));
   assert.ok(page.includes("connect-src 'none'"));
-  assert.ok(!/\b(fetch|sendBeacon|XMLHttpRequest|WebSocket|localStorage|indexedDB)\b/.test(page));
+  // Lottie ships an unused XHR loader. Pin the exact vendor code and check
+  // the rest of the page independently. CSP disallows all connections.
+  const vendor = read('assets/vendor/lottie_light_canvas.min.js');
+  assert.equal(require('node:crypto').createHash('sha256').update(vendor).digest('hex'),
+    '0930bfecb5b5dad59dd9049a139fa957e57f70e0805fc94a311204e524e45e28');
+  assert.ok(page.includes(vendor));
+  assert.ok(!/\b(fetch|sendBeacon|XMLHttpRequest|WebSocket|localStorage|indexedDB)\b/.test(page.replace(vendor,'')));
+  assert.ok(page.includes(read('assets/vendor/lottie-web.LICENSE')));
+  assert.ok(page.includes(read('LICENSE')));
   assert.ok(!/data:(?:audio|video)\/\w+;base64,[A-Za-z0-9+/]{20}/.test(page));
   const assets = [...page.matchAll(/data:(?:image\/(?:png|webp)|font\/woff2);base64,([A-Za-z0-9+/=]{100,})/g)];
   const publicAssets = [
-    'art/icon-64.png','art/icon-180.png','art/hero.png','fonts/Onest.woff2','fonts/Unbounded.woff2',
-    'reactions/heart.webp','reactions/smile.webp','reactions/eyes.webp','reactions/tears.webp'
+    'art/icon-64.png','art/icon-180.png','art/hero.png','fonts/Onest.woff2','fonts/Unbounded.woff2'
   ];
   const expected = new Set(publicAssets.map(file => fs.readFileSync(path.join(root,'assets',file)).toString('base64')));
   assert.equal(assets.length, expected.size);
@@ -50,14 +57,4 @@ test('demo uses the same parser as an imported chat', () => {
   assert.ok(stats.medianReply > 0 && stats.reactionTotal > 0);
   assert.ok(stats.stickers > 0 && stats.voices > 0);
   assert.ok(!('peakQuestion' in stats));
-});
-
-test('90 animation frames share one clock and return to frame zero', () => {
-  const pos = [...page.matchAll(/([\d.]+)%\{background-position:([\d.]+)% ([\d.]+)%\}/g)];
-  assert.equal(pos.length,91);
-  pos.forEach(([,time,x,y],i) => {
-    assert.ok(Math.abs(Number(time) / 100 - i / 90) < 1e-8);
-    assert.ok(Math.abs(Number(x) * 9 / 100 - (i % 10)) < 1e-8);
-    assert.ok(Math.abs(Number(y) * 8 / 100 - (Math.floor(i / 10) % 9)) < 1e-8);
-  });
 });

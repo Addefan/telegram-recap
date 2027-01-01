@@ -73,6 +73,7 @@
   function reset() {
     cleanURL();
     window.RecapStories?.close();
+    window.RecapReactions.clear();
     report.replaceChildren();
     report.hidden = true;
     entrance.hidden = false;
@@ -211,6 +212,7 @@
     // Construct under a detached template so faulty input cannot expose a partial report.
     if (!sample) cleanURL();
     report.replaceChildren(root);
+    window.RecapReactions.mount($('.reactions',report));
     report.hidden = false;
     entrance.hidden = true;
     notice.hidden = true;
@@ -402,7 +404,6 @@
   }
 
   function showReactions(panel,s) {
-    const symbols = {'❤':'heart','😁':'smile','👀':'eyes','😭':'tears'};
     const toggle = $('#rx-toggle',panel), list = $('.rx-ranks',panel);
     const missing = s.reactionTotal-sum(s.reactionCounts);
     $('.note',panel).textContent = amount(s.reactionTotal,['реакция','реакции','реакций'])+
@@ -415,15 +416,10 @@
       else person.append(items);
       list.append(person);
       rank.forEach((item,j) => {
-        const face = !item.key && symbols[item.emoji.replace(/\ufe0f/g,'')];
-        const li = el('li',null,'reaction'+(face?' rx-'+face:''));
+        const li = el('li',null,'reaction');
         const glyph = el('span',null,'rx-glyph');
         const placeholder = () => glyph.replaceChildren(el('span','Своя №'+(j+1),'custom'));
-        if (face) {
-          glyph.setAttribute('role','img');
-          glyph.setAttribute('aria-label',item.emoji);
-          glyph.append(el('span',null,'rx-sprite'));
-        } else if (item.preview) {
+        if (item.preview) {
           const isVideo = item.preview.startsWith('data:video/');
           const media = el(isVideo ? 'video' : 'img');
           if (isVideo) {
@@ -435,9 +431,12 @@
           glyph.append(media);
         } else if (item.key) placeholder();
         else {
-          const symbol = el('span',item.emoji,'rx-basic');
-          symbol.style.animationDelay = (-j*.34)+'s';
-          glyph.append(symbol);
+          glyph.textContent = item.emoji;
+          if (window.RecapReactions.has(item.emoji)) {
+            glyph.dataset.emoji = item.emoji;
+            glyph.setAttribute('role','img');
+            glyph.setAttribute('aria-label',item.emoji);
+          }
         }
         li.append(glyph,el('span',n(item.count),'rx-count'));
         items.append(li);
@@ -446,9 +445,10 @@
     if (s.ranks.some(rank => rank.some(v => v.key && !v.preview))) {
       $('.note',panel).append('. Для показа собственных эмодзи нужен ZIP с их файлами.');
     }
-    toggle.hidden = !$('.rx-sprite,.rx-basic,video',panel);
+    toggle.hidden = !$('.rx-glyph[data-emoji],video',panel);
     function pause(value) {
       panel.classList.toggle('paused',value);
+      if (panel.isConnected) window.RecapReactions.sync();
       toggle.setAttribute('aria-label',value?'Включить анимацию реакций':'Приостановить анимацию реакций');
       toggle.innerHTML = '<svg class="ic"><use href="#'+(value?'play':'pause')+'"/></svg>';
       all('video',panel).forEach(video => {

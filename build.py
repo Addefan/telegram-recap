@@ -1,5 +1,6 @@
 """Build the standalone reader for offline use and GitHub Pages. Only explicitly listed, non-chat assets are bundled."""
 import base64
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -14,19 +15,14 @@ def data(path, mime='image/png'):
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode('ascii')
 
 
-def reaction_animation():
-    # Each sheet stores 90 consecutive frames, ten per row. Change both
-    # coordinates in one discrete step, including when a new row starts.
-    columns, rows, duration = 10, 9, 2896
-    count = columns * rows
-    yield (f'.rx-sprite{{background-size:{columns * 100}% {rows * 100}%;'
-           f'animation:reaction-frames {duration}ms step-end infinite}}')
-    yield '@keyframes reaction-frames{'
-    for frame in range(count):
-        y, x = divmod(frame, columns)
-        yield (f'{100 * frame / count:.8f}%{{background-position:'
-               f'{100 * x / (columns - 1):.8f}% {100 * y / (rows - 1):.8f}%}}')
-    yield '100%{background-position:0% 0%}}'
+def animations():
+    # Keep the original frame range and timing. A joined emoji has several code points.
+    bank = {}
+    for path in sorted((ASSETS / 'reactions').glob('*.tgs')):
+        emoji = ''.join(chr(int(code, 16)) for code in path.stem.split('-'))
+        assert emoji not in bank
+        bank[emoji] = base64.b64encode(path.read_bytes()).decode('ascii')
+    return json.dumps(bank, ensure_ascii=False, separators=(',', ':'))
 
 
 def styles():
@@ -34,19 +30,17 @@ def styles():
         url = data(ASSETS/'fonts'/f'{name}.woff2', 'font/woff2')
         yield '/*! ' + (ASSETS/'fonts'/f'{name}.license').read_text(encoding='utf-8') + ' */'
         yield f'@font-face{{font-family:{name};font-weight:{weights};font-display:swap;src:url({url}) format("woff2")}}'
-    for filename in ['reader.css', 'typography.css']:
-        yield (SRC/filename).read_text(encoding='utf-8')
-    yield '/* Animated Emoji by Telegram via Telemoji, 90 frames in 2896 ms. */'
-    yield from reaction_animation()
-    for face in ['heart', 'smile', 'eyes', 'tears']:
-        url = data(ASSETS/'reactions'/f'{face}.webp', 'image/webp')
-        yield f'.rx-{face} .rx-sprite{{background-image:url({url})}}'
-    for filename in ['local.css', 'stories.css']:
+    for filename in ['reader.css', 'typography.css', 'local.css', 'stories.css']:
         yield (SRC/filename).read_text(encoding='utf-8')
 
 
 def scripts():
-    for path in [SRC/'generic-parser.js', SRC/'import.js', SRC/'demo.js', SRC/'stories.js', SRC/'app.js']:
+    vendor = ASSETS / 'vendor'
+    license_text = (vendor/'lottie-web.LICENSE').read_text(encoding='utf-8')
+    player = (vendor/'lottie_light_canvas.min.js').read_text(encoding='utf-8')
+    yield f'<script id="lottie-web">/*! {license_text} */\n{player}</script>'
+    yield f'<script id="emoji-bank" type="application/json">{animations()}</script>'
+    for path in [SRC/'generic-parser.js', SRC/'import.js', SRC/'demo.js', SRC/'reactions.js', SRC/'stories.js', SRC/'app.js']:
         code = path.read_text(encoding='utf-8')
         subprocess.run(['node', '--check', str(path)], check=True)
         assert '</script' not in code.lower()
