@@ -12,9 +12,10 @@ const site = 'https://telegram.addefan.ru/';
 test('only the allowlisted public files can be deployed', () => {
   assert.deepEqual(fs.readdirSync(path.join(root, 'dist')).sort(),
     ['favicon.png', 'hero.png', 'index.html']);
-  assert.ok(page.includes('property="og:url" content="' + site + '"'));
+  assert.ok(page.includes('name="robots" content="noindex,nofollow"'));
+  assert.doesNotMatch(page, /<script[^>]+ src=|<link rel="canonical"/);
   assert.ok(page.includes('<script id="payload" type="application/json">null</script>'));
-  assert.ok(page.includes('<div id="report" class="shell" hidden></div>'));
+  assert.ok(page.includes('<div id="report" class="shell" data-nosnippet hidden></div>'));
   assert.ok(page.includes("connect-src 'none'"));
   // Lottie ships an unused XHR loader. Pin the exact vendor code and check
   // the rest of the page independently. CSP disallows all connections.
@@ -38,7 +39,7 @@ test('only the allowlisted public files can be deployed', () => {
 test('both language guides link to the public site, demo and export instructions', () => {
   for (const doc of ['README.md', 'README.ru.md']) {
     const source = read(doc);
-    for (const suffix of ['', '?demo=1','?guide=1']) {
+    for (const suffix of ['', '?demo=1','guide/']) {
       assert.ok(source.includes(site + suffix + ')'));
     }
     for (const [,file] of source.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {

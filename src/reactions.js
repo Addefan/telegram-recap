@@ -2,7 +2,15 @@
 // custom reactions stay on the separate, local image/video path.
 (() => {
   'use strict';
-  const bank = JSON.parse(document.getElementById('emoji-bank').textContent);
+  const embedded = document.getElementById('emoji-bank');
+  // The public page loads two fixed, local packs before import. Restore the
+  // inline form before app.js takes its snapshot for offline downloads.
+  const bank = window.recapPacks || JSON.parse(embedded.textContent);
+  if (window.recapPacks) {
+    embedded.textContent = JSON.stringify(bank);
+    delete window.recapPacks;
+  }
+  document.querySelectorAll('script[data-pack]').forEach(script => script.remove());
   const key = emoji => emoji.replace(/[\ufe0e\ufe0f]/g, '');
   const has = emoji => Object.hasOwn(bank, key(emoji));
 

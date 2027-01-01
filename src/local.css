@@ -4,10 +4,15 @@ body{font-family:Onest,Arial,sans-serif;font-weight:490}
 #upload{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;padding:0 clamp(18px,5vw,78px)}
 .mast{width:min(100%,1150px)}
 .mast .brand{font:590 22px/1 Onest,sans-serif;letter-spacing:-.04em}
-.mast button,#demo{font-weight:560;font-size:16px;min-height:44px;letter-spacing:-.016em}
-.mast button{color:#d5d1df}
-.mast button:hover,#demo:hover{color:var(--a)}
+#help-open,#demo{font-weight:560;font-size:16px;min-height:44px;letter-spacing:-.016em}
+#help-open{color:#d5d1df}
+#help-open:hover,#demo:hover{color:var(--a)}
 .mast .ic{width:19px}
+#help-open{display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+.brand{min-height:44px;border-radius:8px}
+.brand:hover{color:var(--a)}
+.brand:active{transform:scale(.975)}
+#instructions .guide-link{display:block;color:var(--acc);margin-top:16px;text-decoration:underline;text-underline-offset:3px}
 .welcome{text-align:center;width:min(750px,100%);min-width:0;padding:12px 0 25px}
 #mascots{display:block;width:auto;max-width:95%;height:clamp(128px,21vh,215px);object-fit:contain;margin:0 auto}
 .welcome h1{font:535 clamp(36px,6.35vw,64px)/1.07 Unbounded,sans-serif;letter-spacing:-.055em;margin:clamp(14px,2.4vh,24px) auto 0;text-wrap:balance}
@@ -97,7 +102,7 @@ body{font-family:Onest,Arial,sans-serif;font-weight:490}
 @media(max-width:650px){
  .mast{height:70px}
  .mast .brand{font-size:18px;gap:5px}
- .mast button{font-size:14px;gap:5px}
+ #help-open{font-size:14px;gap:5px}
  #upload{padding-inline:15px}
  .welcome{padding:10px 0 14px}
  .welcome h1{font-size:clamp(32px,9vw,52px);max-width:96%;line-height:1.12}
@@ -139,7 +144,7 @@ body{font-family:Onest,Arial,sans-serif;font-weight:490}
 @media(max-width:389px){
  .mast .brand{font-size:16px}
  .mast .logo{width:26px}
- .mast button{font-size:13px}
+ #help-open{font-size:13px}
  .mast .ic{display:none}
  #report .brand{font-size:16px;gap:3px}
  #report .logo{width:27px}

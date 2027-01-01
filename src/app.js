@@ -39,9 +39,27 @@
   let saved = payload.textContent;
   // Capture a pristine copy before any user-selected values ever enter the DOM.
   payload.textContent = 'null';
-  const skeleton = '<!doctype html>\n'+document.documentElement.outerHTML;
+  const robots = $('meta[name="robots"]'), homePolicy = robots.content;
+  const privatePolicy = 'noindex,nofollow,nosnippet';
+  function offlinePage() {
+    const copy = document.documentElement.cloneNode(true);
+    all('link[rel="canonical"],meta[property^="og:"],meta[name^="twitter:"],meta[name="description"],script[type="application/ld+json"],.guide-link',copy)
+      .forEach(node => node.remove());
+    $('title',copy).textContent = 'Telegram Recap';
+    $('meta[name="robots"]',copy).content = privatePolicy;
+    const policy = $('meta[http-equiv="Content-Security-Policy"]',copy);
+    policy.content = policy.content.replaceAll(" 'self'", '');
+    const icon = $('link[rel="icon"][data-offline]',copy);
+    if (icon) {
+      icon.href = icon.dataset.offline;
+      delete icon.dataset.offline;
+    }
+    $('#help-open',copy).setAttribute('href','#instructions');
+    return '<!doctype html>\n'+copy.outerHTML;
+  }
+  const skeleton = offlinePage();
   const pageTitle = document.title;
-  let busy = false, hideNotice, dropTimeout;
+  let busy = false, hideNotice, dropTimeout, generation = 0;
   function notify(message, persistent = false) {
     clearTimeout(hideNotice);
     notice.textContent = message;
@@ -68,9 +86,11 @@
   }
   function cleanURL() {
     if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
-    if (location.search) history.replaceState(null, '', location.pathname);
+    if (location.search || location.hash) history.replaceState(null, '', new URL('./', location.href).pathname);
   }
   function reset() {
+    generation++;
+    loading(false);
     cleanURL();
     window.RecapStories?.close();
     window.RecapReactions.clear();
@@ -80,20 +100,24 @@
     error.hidden = notice.hidden = true;
     input.value = '';
     document.title = pageTitle;
+    robots.content = homePolicy;
     window.scrollTo({top:0,behavior:'instant'});
     input.focus({preventScroll:true});
   }
   async function load(file, sample = false) {
     if (busy || (!file && !sample)) return;
+    const request = ++generation;
     if (help.open) help.close();
     window.RecapStories?.close();
     loading(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 16));
+      if (request !== generation) return;
       const source = sample ? window.sampleChat() : await window.readRecapExport(file);
+      if (request !== generation) return;
       display(summarize(source, 'all'), source, sample, 'all');
-    } catch (reason) { showError(reason); }
-    finally { loading(false); }
+    } catch (reason) { if (request === generation) showError(reason); }
+    finally { if (request === generation) loading(false); }
   }
   // The actual file control covers the pink label. No scripted picker, network or server.
   input.addEventListener('change', () => {
@@ -102,7 +126,17 @@
     load(file);
   });
   demo.onclick = () => load(null,true);
-  $('#help-open').onclick = () => help.showModal();
+  const plainClick = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+  document.addEventListener('click', e => {
+    if (!plainClick(e) || !e.target.closest('a.brand')) return;
+    e.preventDefault();
+    reset();
+  });
+  $('#help-open').onclick = e => {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    help.showModal();
+  };
   $('#help-close').onclick = () => help.close();
   help.onclose = cleanURL;
   help.onclick = e => { if (e.target === help) help.close(); };
@@ -217,6 +251,7 @@
     entrance.hidden = true;
     notice.hidden = true;
     document.title = 'Telegram Recap '+s.year;
+    robots.content = privatePolicy;
     window.scrollTo({top:0,behavior:'instant'});
   }
 

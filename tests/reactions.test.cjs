@@ -45,6 +45,7 @@ function renderer() {
   }}};
   const document = {
     getElementById:() => ({textContent:embedded}),
+    querySelectorAll:() => [],
     createElement:() => ({getContext:() => ({})}),
     addEventListener() {}
   };

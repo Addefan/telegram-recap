@@ -1,6 +1,6 @@
 # Telegram Recap
 
-[Open your recap](https://telegram.addefan.ru/) · [Export guide](https://telegram.addefan.ru/?guide=1) · [На русском](README.ru.md)
+[Open your recap](https://telegram.addefan.ru/) · [Export guide](https://telegram.addefan.ru/guide/) · [На русском](README.ru.md)
 
 Who usually started the conversation? How quickly did each of you reply? Turn a one-to-one Telegram chat into an interactive report and a set of stories. You can save the report as a standalone HTML file or download individual cards as PNGs.
 
@@ -47,6 +47,8 @@ node --test tests/*.test.cjs
 ```
 
 Open `dist/index.html` in your browser to use the app offline. Keep private exports and saved reports outside the repository. GitHub Actions publishes the site to GitHub Pages on pushes to `main`.
+
+The separate `pages/` build includes the [home page](https://telegram.addefan.ru/), [export guide and FAQ](https://telegram.addefan.ru/guide/), [social preview](assets/social/recap-ru.png), sitemap and crawler files. After deployment, GitHub Actions notifies IndexNow of the two public pages only. Personal reports stay on the user's device.
 
 ## License
 

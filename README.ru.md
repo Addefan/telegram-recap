@@ -1,6 +1,6 @@
 # Telegram Recap
 
-[Открыть итоги](https://telegram.addefan.ru/) · [Как получить экспорт](https://telegram.addefan.ru/?guide=1) · [English](README.md)
+[Открыть итоги](https://telegram.addefan.ru/) · [Как получить экспорт](https://telegram.addefan.ru/guide/) · [English](README.md)
 
 Кто чаще начинал разговор? Как быстро вы отвечали друг другу? Telegram Recap собирает итоги личной переписки в виде интерактивного отчёта и сторис. Весь отчёт можно сохранить в HTML, а отдельные карточки — в PNG.
 
@@ -47,6 +47,8 @@ node --test tests/*.test.cjs
 ```
 
 Откройте `dist/index.html` в браузере, чтобы пользоваться приложением без интернета. Храните личные архивы и сохранённые отчёты за пределами репозитория. При отправке изменений в `main` GitHub Actions публикует сайт на GitHub Pages.
+
+Для GitHub Pages сборка создаёт отдельную папку `pages/`. В ней находятся [главная](https://telegram.addefan.ru/), [инструкция и ответы на вопросы](https://telegram.addefan.ru/guide/), [карточка для соцсетей](assets/social/recap-ru.png), карта сайта и файлы для поисковых роботов. После публикации GitHub Actions уведомляет IndexNow только о двух публичных страницах. Личные отчёты остаются у пользователей.
 
 ## Лицензия
 

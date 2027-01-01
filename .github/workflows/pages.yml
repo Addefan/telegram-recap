@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Build the standalone app
+      - name: Build the website and standalone app
         run: python3 build.py
       - name: Test parsing, archives and public bundle
         run: node --test tests/*.test.cjs
@@ -32,7 +32,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: pages
 
   deploy:
     needs: build
@@ -47,3 +47,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  indexnow:
+    needs: deploy
+    if: github.repository == 'Addefan/telegram-recap'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Notify IndexNow about the two published pages
+        run: python3 tools/indexnow.py
+        continue-on-error: true
