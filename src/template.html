@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru" data-set="5">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Год переписки в Telegram в цифрах и сторис. Узнайте, кто чаще писал первым и как быстро вы отвечали друг другу. Чат обрабатывается в браузере.">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Telegram Recap · Год в переписке">
+<meta property="og:description" content="Время ответа, любимые реакции и самый активный день. Загрузите экспорт личного чата и посмотрите свои сторис.">
+<meta property="og:url" content="https://telegram.addefan.ru/">
+<meta property="og:image" content="https://telegram.addefan.ru/hero.png">
+<meta property="og:image:alt" content="Два героя Telegram Recap дают друг другу пять">
+<meta name="theme-color" content="#111017">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Telegram Recap · Год в переписке</title>
+<link rel="icon" type="image/png" sizes="64x64" href="@@ICON@@">
+<link rel="apple-touch-icon" sizes="180x180" href="@@TOUCH@@">
+<style>@@CSS@@</style>
+</head>
+<body>
+@@SYMBOLS@@
+<div id="upload">
+ <header class="mast">
+  <div class="brand">@@LOGO@@Telegram Recap</div>
+  <button type="button" id="help-open"><svg class="ic"><use href="#help"/></svg>Как получить экспорт?</button>
+ </header>
+ <main class="welcome">
+  <img id="mascots" src="@@HERO@@" width="320" height="200" alt="">
+  <h1>Год в переписке</h1>
+  <p class="lead">Кто чаще писал первым и как быстро вы отвечали друг другу? Загрузите чат из Telegram, чтобы увидеть итоги в&nbsp;цифрах и&nbsp;сторис.</p>
+  <div class="upload-box">
+   <label id="pick" for="file">
+    <svg class="ic" aria-hidden="true"><use href="#up"/></svg><span>Загрузить экспорт</span>
+    <input id="file" type="file" accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" aria-label="Загрузить экспорт" aria-describedby="hint">
+   </label>
+   <p id="hint">Или перетащите в окно <b>result.json</b> или <b>ZIP</b> с одним диалогом</p>
+   <p id="uploadError" role="alert" hidden></p>
+  </div>
+  <button id="demo" type="button"><svg class="ic"><use href="#play"/></svg>Посмотреть демо</button>
+  <noscript>Для чтения файла откройте эту страницу в браузере с включённым JavaScript.</noscript>
+ </main>
+ <p class="privacy"><svg class="ic" aria-hidden="true"><use href="#lock"/></svg>Чат обрабатывается только на этом устройстве</p>
+</div>
+<dialog id="instructions" aria-labelledby="how-title">
+ <div>
+  <button type="button" aria-label="Закрыть" id="help-close"><svg class="ic"><use href="#close"/></svg></button>
+  <h2 id="how-title">Как получить экспорт</h2>
+  <p class="how-lead">Нужен экспорт одного личного диалога из приложения <b>Telegram Desktop</b>. Телефонная и веб-версии Telegram эту функцию не показывают.</p>
+  <ol>
+   <li>Откройте нужный диалог и нажмите <b>⋮</b> в правом верхнем углу.</li>
+   <li>Выберите <b>«Экспорт истории чата»</b>.</li>
+   <li>В строках периода укажите полный календарный год — с 1 января по 31 декабря нужного года.</li>
+   <li>В разделе медиа включите все галочки, кроме <b>«Файлы»</b>.</li>
+   <li>В разделе формата выберите <b>«Машиночитаемый JSON»</b>. Формат HTML для рекапа не подходит.</li>
+   <li>Нажмите <b>«Экспортировать»</b> и дождитесь завершения. Не закрывайте Telegram Desktop во время экспорта.</li>
+  </ol>
+  <p>После экспорта получится папка с <b>result.json</b> и папками медиафайлов. Для полного набора превью упакуйте всю эту папку в один ZIP и перетащите его в локальный Telegram Recap. Если нужны только цифры, можно выбрать один <b>result.json</b>.</p>
+  <p class="how-note">Экспорт всего аккаунта и файлы HTML не подходят. Чтобы начать заново, нажмите <b>«Другой чат»</b>.</p>
+ </div>
+</dialog>
+<div id="report" class="shell" hidden></div>
+<template id="report-template">
+ <header>
+  <div class="brand">@@LOGO@@<span id="brand-label"></span></div>
+  <nav aria-label="Управление итогами">
+   <select id="year" aria-label="Период отчёта" hidden></select>
+   <button id="download" type="button" title="Скачать итоги отдельным HTML-файлом" aria-label="Скачать итоги"><svg class="ic"><use href="#down"/></svg><span>Скачать итоги</span></button>
+   <button id="again" type="button"><svg class="ic"><use href="#reload"/></svg>Другой чат</button>
+  </nav>
+ </header>
+ <main id="start">@@REPORT@@</main>
+ <footer><button class="launch">Смотреть сторис <svg class="ic"><use href="#play"/></svg></button></footer>
+</template>
+<div id="drop" hidden><div><svg class="ic"><use href="#up"/></svg>Отпустите файл здесь</div></div>
+<div id="feedback" role="status" hidden></div>
+<script id="payload" type="application/json">null</script>
+@@SCRIPTS@@
+</body>
+</html>

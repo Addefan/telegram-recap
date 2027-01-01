@@ -1,0 +1,86 @@
+
+<section class="hero">
+ <div class="herotext">
+   <div class="eyebrow"></div>
+   <h1></h1>
+   <div class="action"><button class="mainbtn launch"><svg class="ic"><use href="#play"/></svg>Смотреть сторис</button><span></span></div>
+ </div>
+ <div class="art"><img id="heroimage" alt=""></div>
+</section>
+<div class="sectiontitle"><h2 id="summary">Год в цифрах</h2></div>
+<section class="kpis" aria-label="Главные цифры">
+ <article><span><svg class="ic"><use href="#msg"/></svg>Сообщения</span><strong></strong></article>
+ <article><span><svg class="ic"><use href="#cal"/></svg>Дни на связи</span><strong></strong></article>
+ <article><span><svg class="ic"><use href="#clock"/></svg>Медиана ответа</span><strong></strong></article>
+ <article><span><svg class="ic"><use href="#photo"/></svg>Фотографии</span><strong></strong></article>
+</section>
+<div class="grid">
+<article class="wide compare">
+ <div class="paneltitle"><h3>Время ответа</h3><span class="tag"></span></div>
+ <div class="pair">
+   <div><h4 class="name l"></h4><b></b><p></p></div>
+   <div><h4 class="name v"></h4><b></b><p></p></div>
+ </div>
+ <div class="speed"><div class="tot"><strong id="pct"></strong><span id="pcopy"></span></div><div class="tabs" id="speedtabs" aria-label="Время до ответа"></div></div>
+ <div class="rate"><div><span class="name l"></span><div class="track"><i id="spL"></i></div><b id="rL"></b></div><div><span class="name v"></span><div class="track"><i id="spV"></i></div><b id="rV"></b></div></div>
+ <p class="note">Считаем медиану от последнего сообщения одного собеседника до первого ответа другого. После паузы дольше шести часов считаем разговор новым.</p>
+</article>
+<article class="narrow roles">
+ <div class="paneltitle"><h3>Кто писал первым?</h3></div>
+ <div class="tabs" id="roletabs" aria-label="Что сравнить"></div>
+ <div class="donut"><div><b id="dnum"></b><small id="dwhat"></small></div></div>
+ <div class="halves"><div><span class="name l"></span><b id="nL"></b></div><div><span class="name v"></span><b id="nV"></b></div></div>
+ <p class="note" id="roleinfo"></p>
+</article>
+</div>
+<div class="sectiontitle"><h2>Ритм переписки</h2></div>
+<div class="grid">
+ <article class="wide graph">
+  <div class="paneltitle"><h3>Сообщения</h3><div class="tabs" id="graphTabs" aria-label="Группировка сообщений"></div></div>
+  <div class="legend"><span class="name l"></span><span class="name v"></span></div>
+  <div class="bars" id="bars"></div>
+  <div id="barread" aria-live="polite"></div><p class="note" id="barinfo"></p>
+ </article>
+ <article class="narrow streak">
+  <div class="paneltitle"><h3></h3></div>
+  <p></p>
+  <div id="calendar"></div><div id="dayread" aria-live="polite"></div>
+ </article>
+</div>
+<div class="sectiontitle"><h2 id="shared">Чем делились</h2></div>
+<div class="grid">
+ <article class="wide sticker">
+  <div class="paneltitle"><h3>Любимые стикеры</h3><span class="tag"></span></div>
+  <div id="stickers"></div>
+  <div id="stickerread" aria-live="polite"></div>
+  <p class="note"></p>
+ </article>
+ <article class="narrow voice">
+  <div class="paneltitle"><h3></h3></div>
+  <b class="voicebig"></b>
+  <p></p>
+  <div id="wave" aria-hidden="true"></div>
+  <p class="note"></p>
+ </article>
+ <article class="reactions" aria-labelledby="rx-title">
+  <div class="rx-heading">
+   <div><h3 id="rx-title">Любимые реакции</h3><p class="note"></p></div>
+   <button id="rx-toggle" type="button" aria-label="Приостановить анимацию реакций" hidden></button>
+  </div>
+  <div class="rx-ranks"></div>
+ </article>
+ <article class="media">
+  <div class="paneltitle"><h3 id="mediaTitle">Вложения</h3></div>
+  <table aria-labelledby="mediaTitle">
+   <thead><tr><th scope="col">Формат</th><th scope="col"><span class="name l"></span></th><th scope="col"><span class="name v"></span></th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Фото</th><td></td><td></td></tr>
+    <tr><th scope="row">Стикеры</th><td></td><td></td></tr>
+    <tr><th scope="row">Голосовые</th><td></td><td></td></tr>
+    <tr><th scope="row">Видео</th><td></td><td></td></tr>
+    <tr><th scope="row">Кружочки</th><td></td><td></td></tr>
+    <tr><th scope="row">GIF</th><td></td><td></td></tr>
+   </tbody>
+  </table>
+ </article>
+</div>

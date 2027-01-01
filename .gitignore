@@ -1,0 +1,22 @@
+dist/
+__pycache__/
+node_modules/
+.DS_Store
+.env
+.env.*
+*.zip
+*.7z
+*.tar*
+*.flac
+*.mp3
+*.ogg
+*.wav
+*.m4a
+*.webm
+*.mp4
+*.tgs
+ChatExport*/
+DataExport*/
+result*.json
+messages*.html
+Telegram Recap*.html

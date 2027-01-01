@@ -1,0 +1,128 @@
+:root[data-set="5"]{--text:Onest;--title:Unbounded;--digits:Unbounded;--body-w:490;--mid:580;--title-w:520;--digit-w:465;--heading-ls:-.041em;--digit-ls:-.038em;--name-w:575;--name-ls:-.057em;--name-max:8.06vw;--name-size:4.54vw}
+html[data-set]:not([data-set="0"]) .shell{font-family:var(--text),Onest,sans-serif;font-weight:var(--body-w)}
+.shell .brand{font-family:var(--text),Onest;font-weight:var(--title-w);letter-spacing:-.036em;font-size:22px}
+.shell h1,.shell h2,.shell h3{font-family:var(--title),Onest;font-weight:var(--title-w);letter-spacing:var(--heading-ls);line-height:1.16}
+.shell h1{font-size:min(var(--name-size),73px);font-weight:var(--name-w);letter-spacing:var(--name-ls);line-height:1.11;white-space:nowrap}
+.shell h2{font-size:clamp(29px,2.95vw,37px)}
+.shell h3{font-size:clamp(23px,2vw,27px)}
+.shell button,.shell .name,.shell .action,.shell .eyebrow,.shell .kpis span,.shell b{font-weight:var(--mid)}
+.shell .eyebrow,.shell .action>span{font-size:16px;letter-spacing:-.018em}
+.shell .mainbtn{font-size:17px;font-weight:var(--mid)}
+.shell .kpis span,.shell .name{font-size:17px;line-height:1.32;letter-spacing:-.018em}
+.shell .kpis strong,.shell .pair b,.shell .donut b,.shell .tot strong,.shell .voicebig,.shell .halves b{font-family:var(--digits),Onest,sans-serif;font-weight:var(--digit-w);letter-spacing:var(--digit-ls);line-height:1.16;font-variant-numeric:lining-nums}
+.shell .kpis strong{font-size:clamp(36px,3.55vw,47px);margin-top:auto}
+.shell .kpis strong small{font-size:.66em;font-family:var(--text),Onest;letter-spacing:-.03em}
+.shell .pair b{font-size:clamp(32px,3.06vw,42px)}
+.shell .tot strong{font-size:28px}
+.shell .donut b{font-size:39px}
+.shell .voicebig{font-size:clamp(34px,3.37vw,48px)}
+.shell .tag,.shell .tot span,.shell .tabs button,.shell .rate .name,.shell .rate b{font-size:15px;font-weight:var(--mid);letter-spacing:-.018em}
+.shell .note,.shell .donut small,.shell .pair p,.shell #barread .name,.shell #stickerread .name{font-size:16px;font-weight:var(--body-w);line-height:1.45;letter-spacing:-.012em}
+.shell .pair p,.shell .tot span,.shell .tag,.shell .note,.shell .donut small,.shell .streak p,.shell .voice p{color:#ccc9d5}
+.shell .pair p{margin-block:0}
+.shell .streak p,.shell .voice p:not(.note){font-size:18px;line-height:1.42;letter-spacing:-.012em}
+.shell .halves .name,.shell .legend span{font-size:16px}
+.shell .halves b{font-size:22px}
+.shell .tabs button{padding-inline:11px}
+.shell .tot span{max-width:122px}
+.shell .bars em,.shell .bars b,.shell #calendar button{font-family:var(--text),Onest;font-weight:var(--mid)}
+.shell .bars em,.shell #calendar span{font-size:14px}
+.shell .media table{font:var(--mid) 16px/1.35 var(--text),Onest,sans-serif;letter-spacing:-.013em}
+.shell .media thead th{font-weight:calc(var(--mid) + 115)}
+.shell .media thead .name{font:inherit}
+.shell .media td{font-family:var(--digits),var(--text),Onest;font-weight:var(--digit-w);letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.shell footer,.shell footer button{font-size:16px}
+.shell #barread,.shell #dayread,.shell #stickerread{font-weight:var(--mid)}
+@media(max-width:1140px){
+.shell .roles .tabs button{padding-inline:8px;font-size:14px}
+.shell .kpis span{font-size:16px}
+.shell .action>span{font-size:15px}
+}
+@media(min-width:881px) and (max-width:1000px){
+.shell .roles .tabs button{font-size:13px;padding:8px 6px}
+.shell .roles .tabs{gap:0}
+.shell .kpis span{font-size:15px;gap:6px}
+.shell .halves .name{font-size:15px}
+}
+@media(max-width:880px){
+.shell .brand{font-size:20px}
+.shell .eyebrow,.shell .action>span{font-size:14px}
+.shell .mainbtn{font-size:16px}
+.shell .kpis strong{font-size:38px}
+.shell .kpis span{font-size:17px}
+.shell .pair b{font-size:36px}
+.shell .voicebig{font-size:39px}
+}
+@media(max-width:650px){
+.shell .brand{font-size:18px}
+.shell .eyebrow{font-size:14px}
+.shell h1{font-size:min(var(--name-max),57px)}
+.shell h2{font-size:28px}
+.shell h3{font-size:23px}
+.shell .kpis span{font-size:clamp(14px,3.9vw,16px);gap:6px}
+.shell .kpis strong{font-size:33px}
+.shell .pair b{font-size:30px}
+.shell .tot strong{font-size:27px}
+.shell .tag{font-size:14px}
+.shell .pair p,.shell .note,.shell .donut small,.shell #dayread,.shell #barread{font-size:15px}
+.shell .tot span{max-width:none}
+.shell .tabs button{font-size:14px;padding:8px 10px}
+.shell .rate>div{grid-template-columns:63px 1fr 54px}
+.shell .halves .name{font-size:15px}
+.shell .halves b{font-size:20px}
+.shell #roletabs{max-width:100%;gap:0;align-self:stretch}
+.shell #roletabs button{font-size:clamp(13px,3.55vw,15px);padding:9px 5px;flex:auto;min-width:0;white-space:normal}
+.shell .streak p,.shell .voice p:not(.note){font-size:16px}
+.shell .bars em{font-size:12px}
+.shell .voicebig{font-size:35px}
+.shell .media table{font-size:16px}
+.shell footer,.shell footer button{font-size:13px}
+}
+@media(max-width:420px){
+.shell .kpis article{padding:16px 13px}
+.shell .kpis span{letter-spacing:-.025em}
+.shell .kpis span .ic{width:17px;height:17px}
+.shell .media thead th{font-size:16px}
+}
+@media(min-width:366px) and (max-width:385px){
+.shell .kpis article{padding-inline:10px}
+.shell .kpis span{font-size:14px;gap:5px}
+}
+@media(max-width:340px){
+.shell .kpis span .ic{width:15px;height:15px}
+}
+@media(max-width:365px){
+.shell .kpis article{padding:14px 10px}
+.shell .kpis span{font-size:13px;gap:5px}
+.shell h3{font-size:21px}
+.shell .pair b{font-size:26px}
+.shell .voicebig{font-size:31px}
+.shell .rate .name,.shell .rate b{font-size:14px}
+.shell .tag{font-size:13px}
+.shell .media table,.shell .media thead th{font-size:15px}
+.shell .halves .name{font-size:14px}
+.shell .halves b{font-size:18px}
+.shell footer,.shell footer button{font-size:12px}
+}
+html[data-set="5"] .kpis strong{font-size:clamp(32px,3.04vw,42px)}
+html[data-set="5"] .pair b{font-size:clamp(27px,2.52vw,36px)}
+html[data-set="5"] .voicebig{font-size:clamp(30px,2.7vw,39px)}
+html[data-set="5"] .tot strong{font-size:24px}
+html[data-set="5"] .donut b{font-size:34px}
+html[data-set="5"] h2{font-size:clamp(25px,2.37vw,32px)}
+html[data-set="5"] h3{font-size:clamp(20px,1.67vw,23px)}
+html[data-set="5"] .halves b{font-size:min(5vw,19px)}
+html[data-set="5"] .media td{font-family:Onest;font-weight:590}
+/* The cover stops growing at 1150px. Keep the wide title clear of the art. */
+@media(min-width:1300px){
+html[data-set="5"] h1{font-size:min(var(--name-size),59px)}
+}
+@media(max-width:650px){
+html[data-set="5"] .kpis strong{font-size:29px}
+html[data-set="5"] .pair b{font-size:min(6.7vw,29px)}
+html[data-set="5"] .voicebig{font-size:29px}
+html[data-set="5"] h3{font-size:min(5.1vw,22px)}
+}
+@media(max-width:365px){
+html[data-set="5"] .voicebig{font-size:25px}
+}
