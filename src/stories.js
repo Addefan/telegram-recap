@@ -3,29 +3,36 @@
   'use strict';
   const pink = '#ff90cd', lime = '#c1fa53', cream = '#fff6d8', ink = '#19142b',
     lilac = '#b5a5ff', orange = '#ffb568';
+  // The dialog is reused, even if the report language changes between sessions.
+  let english = false;
+  const phrase = (ru, en) => english ? en : ru;
   const pad = n => String(n).padStart(2, '0');
-  const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, phrase(' ', ','));
   const sum = pair => pair[0] + pair[1];
-  function plural(n, forms) {
+  function plural(n, forms, word) {
+    if (english) return n === 1 ? word : word + 's';
     return forms[(n % 100 >= 11 && n % 100 <= 14) ? 2 : n % 10 === 1 ? 0 : (n % 10 >= 2 && n % 10 <= 4 ? 1 : 2)];
   }
-  const days = n => plural(n, ['день', 'дня', 'дней']);
-  const messages = n => plural(n, ['сообщение', 'сообщения', 'сообщений']);
-  const date = (d, year = false) => new Date(d).toLocaleDateString('ru-RU', {
+  const days = n => plural(n, ['день', 'дня', 'дней'], 'day');
+  const messages = n => plural(n, ['сообщение', 'сообщения', 'сообщений'], 'message');
+  const times = n => plural(n, ['раз', 'раза', 'раз'], 'time');
+  const date = (d, year = false) => new Date(d).toLocaleDateString(phrase('ru-RU','en-US'), {
     day:'numeric', month:'long', year: year ? 'numeric' : undefined, timeZone:'UTC'
   }).replace(/\s*г\.$/, '');
   function period(a, b) {
     const years = new Date(a).getUTCFullYear() !== new Date(b).getUTCFullYear();
     const start = date(a, years), end = date(b, years);
-    return start === end ? start : start + ' — ' + end;
+    return start === end ? start : start + phrase(' — ', ' – ') + end;
   }
   function time(n) {
     if (n == null) return '—';
-    if (n < 60) return n + ' с';
+    const sec = phrase(' с', 's'), min = phrase(' мин', 'm'), hour = phrase(' ч', 'h');
+    if (n < 60) return n + sec;
     const hours = Math.floor(n / 3600), mins = Math.floor(n / 60) % 60;
-    return hours ? hours + ' ч' + (mins ? ' ' + mins + ' мин' : '') :
-      mins + ' мин' + (n % 60 ? ' ' + n % 60 + ' с' : '');
+    return hours ? hours + hour + (mins ? ' ' + mins + min : '') :
+      mins + min + (n % 60 ? ' ' + n % 60 + sec : '');
   }
+  const clock = h => english ? (h % 12 || 12) + (h % 24 < 12 ? ' AM' : ' PM') : pad(h) + ':00';
 
   // Empty sections are skipped. No message text is read, even for the closing slide.
   function deck(s) {
@@ -200,93 +207,97 @@
       case 'cover':
         friends(496, 728);
         big(num(s.total), 933, 232);
-        caption(messages(s.total) + ' за ' + num(s.activeDays) + ' ' + days(s.activeDays) + ' общения', 1030, 40);
+        caption(messages(s.total) + phrase(' за ', ' over ') + num(s.activeDays) + ' ' + days(s.activeDays) + phrase(' общения', ''), 1030, 40);
         break;
       case 'peak':
         icon('chat',407,.89);
-        label('Самый разговорчивый день',619);
+        label(phrase('Самый разговорчивый день','Your busiest day'),619);
         caption(date(s.peakDay),770,121,'title',705);
         spread(s.peakCounts,925);
-        pill(num(s.peakTotal) + ' ' + messages(s.peakTotal) + ' за день',1045);
+        pill(num(s.peakTotal) + ' ' + messages(s.peakTotal) + phrase(' за день',' that day'),1045);
         footer = date(s.peakDay, true);
         break;
       case 'reply':
         icon('clock',449,.94);
-        label('Медианное время ответа',674);
+        label(phrase('Медианное время ответа','Median reply time'),674);
         big(time(s.medianReply),865,181);
         spread(s.medians,1032,time);
-        footer = 'Паузы дольше 6 часов не учитывались';
+        footer = phrase('Паузы дольше 6 часов не учитывались','Gaps over 6 hours don’t count');
         break;
       case 'sync':
         icon('flash');
-        label('С точностью до секунды',638);
+        label(phrase('С точностью до секунды','Perfect timing'),638);
         big(num(s.simultaneous),847,214);
-        caption(plural(s.simultaneous, ['раз','раза','раз']) + ' вы отправили сообщения',944);
-        caption('в одну и ту же секунду',997);
+        caption(times(s.simultaneous) + phrase(' вы отправили сообщения',' you both hit send'),944);
+        caption(phrase('в одну и ту же секунду','in the same second'),997);
         break;
       case 'first':
         icon('chat');
-        label('Кто писал первым?',633);
+        label(phrase('Кто писал первым?','Who texted first?'),633);
         big(num(sum(s.firstStarts)),829,192);
-        caption(plural(sum(s.firstStarts), ['разговор', 'разговора', 'разговоров']),913);
+        caption(plural(sum(s.firstStarts), ['разговор', 'разговора', 'разговоров'], 'conversation'),913);
         spread(s.firstStarts,1062);
-        footer = 'Новый разговор после 6 часов тишины';
+        footer = phrase('Новый разговор после 6 часов тишины','Gaps over 6 hours start a new conversation');
         break;
       case 'voice':
         icon('mic');
-        label('Голосовые сообщения',631);
+        label(phrase('Голосовые сообщения','Voice messages'),631);
         big(s.voiceSeconds ? time(s.voiceSeconds) : num(s.voices),827,171);
-        caption(s.voiceSeconds ? 'в ' + num(s.knownVoice) + ' ' + plural(s.knownVoice,['записи','записях','записях']) : plural(s.voices,['запись','записи','записей']) + ' в чате',909);
+        caption(s.voiceSeconds
+          ? phrase('в ', 'in ') + num(s.knownVoice) + ' ' + plural(s.knownVoice,['записи','записях','записях'],'recording')
+          : plural(s.voices,['запись','записи','записей'],'recording') + phrase(' в чате',' in your chat'),909);
         spread(s.media[2],1052);
-        if (s.longestVoice) footer = 'Самая длинная запись — ' + time(s.longestVoice);
+        if (s.longestVoice) footer = phrase('Самая длинная запись — ','Longest voice message · ') + time(s.longestVoice);
         break;
       case 'photo':
         icon('photo');
-        label('Фото в переписке',638);
+        label(phrase('Фото в переписке','Photos you shared'),638);
         big(num(s.photos),861,219);
         spread(s.media[0],1038);
         break;
       case 'sticker': {
         const top = s.topStickers?.[0], byEmoji = s.stickerMode === 'emoji';
-        label(top ? byEmoji ? 'Самый частый эмодзи на стикерах' : 'Любимый стикер' : 'Стикеры');
+        label(!top ? phrase('Стикеры','Stickers') : byEmoji
+          ? phrase('Самый частый эмодзи на стикерах','Most common sticker emoji')
+          : phrase('Любимый стикер','Favorite sticker'));
         if (sticker?.naturalWidth && top?.preview) {
           const f = 363 / Math.max(sticker.naturalWidth, sticker.naturalHeight);
           const w = sticker.naturalWidth * f, h = sticker.naturalHeight * f;
           ctx.drawImage(sticker,400-w/2,565-h/2,w,h);
-        } else if (top?.label && top.label !== 'Стикер') {
+        } else if (top?.label && !['Стикер','Sticker'].includes(top.label)) {
           caption(top.label,665,263,'emoji',430);
         } else {
           icon('chat',555,1.25);
         }
         star(138,432,42,cream); star(674,692,29);
         const count = top?.count || s.stickers;
-        caption(num(count) + ' ' + plural(count,['отправка','отправки','отправок']),890,96,'title');
+        caption(num(count) + ' ' + (english ? 'sent' : plural(count,['отправка','отправки','отправок'])),890,96,'title');
         spread(top?.counts || s.media[1],1048);
-        footer = 'Всего стикеров — ' + num(s.stickers);
+        footer = phrase('Всего стикеров — ','Total stickers · ') + num(s.stickers);
         break;
       }
       case 'reaction':
-        label('Любимые реакции');
+        label(phrase('Любимые реакции','Favorite reactions'));
         for (let i = 0; i < 2; i++) {
           const rank = s.ranks[i][0], x = 224 + i*352;
           ctx.save();
           faceTransform(ctx,i);
           box(-144,-157,300,335,58,ink);
           box(-151,-168,300,335,58,colors[i],7);
-          const glyph = rank?.key ? 'Свой эмодзи' : rank?.emoji;
+          const glyph = rank?.key ? phrase('Свой эмодзи','Custom emoji') : rank?.emoji;
           if (faces[i]) paintFace(ctx,i,faces[i]);
           else caption(glyph || '—',17,rank?.key ? 38 : 136,rank?.key ? 'title' : 'emoji',246,0);
           if (faces[i] && rank && !rank.key) text.push(rank.emoji);
-          if (rank) caption(num(rank.count) + ' ' + plural(rank.count,['раз','раза','раз']),111,43,'label',235,0);
+          if (rank) caption(num(rank.count) + ' ' + times(rank.count),111,43,'label',235,0);
           ctx.restore();
           caption(s.names[i],880,39,'label',313,x);
         }
         star(621,385,29,cream); star(121,381,16);
-        pill('Всего реакций — ' + num(s.reactionTotal));
+        pill(phrase('Всего реакций — ','Total reactions · ') + num(s.reactionTotal));
         break;
       case 'split':
         icon('chat');
-        label('Кто писал чаще?',643);
+        label(phrase('Кто писал чаще?','Who sent more messages?'),643);
         spread(s.counts,821);
         box(77,998,646,63,32,ink);
         box(84,1005,632,49,25,lime);
@@ -294,9 +305,9 @@
         break;
       case 'streak': {
         const streak = s.longestStreak;
-        label('Самая длинная серия');
+        label(phrase('Самая длинная серия','Your longest streak'));
         big(num(streak.length) + ' ' + days(streak.length),519);
-        caption('подряд вы писали в чат',618);
+        caption(phrase('подряд вы писали в чат','in a row'),618);
         const all = streak.days, sample = all.slice(0,35);
         const columns = Math.min(7,sample.length), rows = Math.ceil(sample.length/columns);
         sample.forEach((v,i) => {
@@ -305,8 +316,8 @@
           box(x-36,y-27,72,54,25,colors[(d.getUTCMonth() + 1)%2]);
           caption(d.getUTCDate(),y + 10,29,'label',63,x);
         });
-        if (all.length > 35) caption('Первые 35 дней серии',1046,27,'label');
-        caption(num(streak.total) + ' ' + messages(streak.total) + ' за это время',1122,38);
+        if (all.length > 35) caption(phrase('Первые 35 дней серии','First 35 days of your streak'),1046,27,'label');
+        caption(num(streak.total) + ' ' + messages(streak.total) + phrase(' за это время',' during your streak'),1122,38);
         footer = period(all[0].date, all[all.length - 1].date);
         break;
       }
@@ -316,20 +327,20 @@
         const hours = night ? s.hours.slice(0,6) : s.hours;
         const values = hours.map(sum), h = values.indexOf(Math.max(...values));
         const count = night ? s.nightMessages : values[h];
-        const interval = pad(h) + ':00 — ' + pad(h + 1) + ':00';
+        const interval = clock(h) + phrase(' — ',' – ') + clock(h + 1);
         icon(night ? 'moon' : 'clock');
-        label(night ? 'После полуночи' : 'Час пик',625);
+        label(night ? phrase('После полуночи','After midnight') : phrase('Час пик','Peak hour'),625);
         big(num(count),826,203);
-        caption(messages(count) + (night ? ' с 00:00 до 06:00' : ' за этот час'),913);
+        caption(messages(count) + (night ? phrase(' с 00:00 до 06:00',' from midnight to 6 AM') : phrase(' за этот час',' in that hour')),913);
         pill(interval,1017);
-        footer = night ? 'Самый активный час ночи' : 'Самый активный час в чате';
+        footer = night ? phrase('Самый активный час ночи','Your busiest hour at night') : phrase('Самый активный час в чате','Your busiest hour');
         break;
       }
       case 'final':
         star(102,313,28,cream);
         star(686,675,19);
         big(num(s.activeDays) + ' ' + days(s.activeDays),492,167);
-        caption('на связи',630,111,'title',692);
+        caption(phrase('на связи','in touch'),630,111,'title',692);
         friends(914,618);
         footer = 'Telegram Recap ' + year;
         break;
@@ -344,11 +355,14 @@
   const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const duration = 9500;
 
+  function buttonLabel(button, title, label = title) {
+    button.title = title;
+    button.setAttribute('aria-label', label);
+  }
   function action(id, symbol, label) {
     const button = get(id);
     button.innerHTML = icon(symbol);
-    button.title = label;
-    button.setAttribute('aria-label', label);
+    buttonLabel(button,label);
   }
   function releaseAudio() {
     clearInterval(fade);
@@ -365,14 +379,14 @@
     player.play().catch(err => {
       if (err.name === 'AbortError' || url !== player.src) return;
       releaseAudio();
-      audioLabel('Не удалось открыть. Другой файл?');
+      audioLabel(phrase('Не удалось открыть. Другой файл?','Can’t play this file. Try another?'));
     });
   }
   function audioLabel(label) {
     const loaded = player.hasAttribute('src');
-    const title = loaded ? (player.muted ? 'Включить звук' : 'Выключить звук') : 'Добавить свою музыку';
-    sound.title = title;
-    sound.setAttribute('aria-label',title);
+    const title = loaded ? (player.muted ? phrase('Включить звук','Unmute') : phrase('Выключить звук','Mute'))
+      : phrase('Добавить свою музыку','Add music');
+    buttonLabel(sound,title);
     sound.querySelector('use').setAttribute('href', loaded ? (player.muted ? '#muted' : '#audible') : '#recap-note');
     if (label) get('track').textContent = label;
     get('change-track').hidden = !loaded;
@@ -452,7 +466,7 @@
     get('count').textContent = pad(n + 1) + ' / ' + pad(length);
     get('prev').disabled = n === 0;
     const end = n === length - 1;
-    action('next', end ? 'reload' : 'forward', end ? 'Сначала' : 'Дальше');
+    action('next', end ? 'reload' : 'forward', end ? phrase('Сначала','Start over') : phrase('Дальше','Next'));
     draw();
     if (!reduce()) canvas.animate?.([{opacity:.87,transform:'scale(1.015)'},{opacity:1,transform:'scale(1)'}], {duration:270,easing:'ease-out'});
   }
@@ -473,7 +487,7 @@
     cancelAnimationFrame(raf);
     state.stamp = performance.now();
     state.playing = value;
-    action('playbtn', value ? 'pause' : 'play', value ? 'Пауза' : 'Продолжить');
+    action('playbtn', value ? 'pause' : 'play', value ? phrase('Пауза','Pause') : phrase('Продолжить','Resume'));
     syncAudio();
     if (value) raf = requestAnimationFrame(tick);
   }
@@ -507,7 +521,6 @@
   function init() {
     viewer = document.createElement('dialog');
     viewer.id = 'viewer';
-    viewer.setAttribute('aria-label','Сторис переписки');
     viewer.innerHTML = `
       <audio id="music" hidden preload="none" loop playsinline></audio>
       <input id="local-music" hidden type="file" accept="audio/*,.flac,.m4a,.mp3,.ogg,.wav">
@@ -520,15 +533,15 @@
         <div class="vtop">
           <button type="button" id="sound">${icon('recap-note')}<span id="track"></span></button>
           <div>
-            <button type="button" id="change-track" hidden aria-label="Сменить музыку" title="Сменить музыку">${icon('recap-note')}</button>
+            <button type="button" id="change-track" hidden>${icon('recap-note')}</button>
             <button type="button" id="playbtn"></button>
-            <button type="button" id="exit" title="Закрыть" aria-label="Закрыть">${icon('close')}</button>
+            <button type="button" id="exit">${icon('close')}</button>
           </div>
         </div>
         <div class="vbottom">
-          <button type="button" id="prev" title="Назад" aria-label="Назад">${icon('back')}</button>
+          <button type="button" id="prev">${icon('back')}</button>
           <span id="count" aria-live="polite"></span>
-          <a id="save" download href="#" aria-label="Сохранить карточку PNG" title="Сохранить PNG">${icon('down')}PNG</a>
+          <a id="save" download href="#">${icon('down')}PNG</a>
           <button type="button" id="next"></button>
         </div>
       </div>`;
@@ -601,12 +614,18 @@
   function open(summary, art) {
     if (!viewer) init();
     if (viewer.open || state) close();
+    english = document.documentElement.lang === 'en';
+    viewer.setAttribute('aria-label',phrase('Сторис переписки','Recap stories'));
+    buttonLabel(get('change-track'),phrase('Сменить музыку','Change music'));
+    buttonLabel(get('exit'),phrase('Закрыть','Close'));
+    buttonLabel(get('prev'),phrase('Назад','Previous'));
+    buttonLabel(get('save'),phrase('Сохранить PNG','Save PNG'),phrase('Сохранить карточку PNG','Save story as PNG'));
     const current = state = {summary, art, pages:deck(summary)};
     viewer.querySelector('.progress').innerHTML = '<i><u></u></i>'.repeat(state.pages.length);
     state.meters = viewer.querySelectorAll('.progress u');
     canvas.width = 1080;
     canvas.height = 1920;
-    audioLabel('Своя музыка');
+    audioLabel(phrase('Своя музыка','Add music'));
     viewer.showModal();
     window.RecapReactions.sync();
     loadFaces(state);
@@ -616,7 +635,7 @@
     const refresh = () => { if (current === state) draw(); };
     if (document.fonts?.load) {
       const fonts = ['575 36px Unbounded','520 96px Unbounded','465 92px Unbounded','490 36px Onest','580 36px Onest'];
-      Promise.all(fonts.map(f => document.fonts.load(f,'Я'))).then(refresh, () => {});
+      Promise.all(fonts.map(f => document.fonts.load(f,phrase('Я','A')))).then(refresh, () => {});
     }
     if (art?.decode && !art.naturalWidth) art.decode().then(refresh, () => {});
     const preview = summary.topStickers?.[0]?.preview;

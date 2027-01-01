@@ -154,3 +154,46 @@ body{font-family:Onest,Arial,sans-serif;font-weight:490}
  #report .tabs button{padding-inline:7px}
  #report .media td{padding-inline:4px}
 }
+.mast{gap:10px}
+.mast-links,.language{display:flex;align-items:center}
+.mast-links{--gap:18px;gap:var(--gap);font-size:16px}
+.language,#report nav .language{position:relative;min-width:40px;min-height:44px;padding:0 0 0 var(--gap,16px);justify-content:flex-end;color:var(--acc);font-weight:650}
+.language:before{content:"";position:absolute;left:0;top:50%;height:1.2em;transform:translateY(-50%);border-left:1px solid #534f62}
+.language:hover,#report nav .language:hover{color:var(--a);background:none}
+#report .language{margin-left:6px}
+#report .kpis span[data-i18n]{display:inline}
+#help-open{text-align:center;text-wrap:balance}
+@media(max-width:650px){
+ .mast-links,#report nav{--gap:12px}
+ .mast-links{font-size:14px}
+ #report .language{margin-left:4px}
+ #report nav .language{min-width:35px}
+ #report header:has(#year:not([hidden])) nav{width:100%;justify-content:space-between}
+ #report header:has(#year:not([hidden])) #year{margin-right:auto}
+}
+@media(max-width:465px){
+ .mast .ic{display:none}
+ .mast .brand{font-size:17px}
+ .mast .logo{width:28px}
+ #report .brand{font-size:17px;gap:4px}
+ #report .logo{width:29px}
+ #report #again .ic{display:none}
+ #report:lang(en) .tot span{max-width:102px}
+}
+@media(max-width:409px){
+ .mast-links,#report nav{--gap:8px}
+ .mast-links{font-size:13px}
+ .mast .brand{font-size:16px;flex-shrink:0}
+ .mast .logo{width:26px}
+ .mast .language,#report nav .language{min-width:32px}
+ #report .brand{font-size:16px}
+ #report #again{padding-inline:7px;font-size:13px}
+ #report #download{padding-inline:4px}
+}
+@media(max-width:380px){
+ #report header:has(#year[hidden]) #again span{display:none}
+ #report header:has(#year[hidden]) #again .ic{display:block}
+ #report header:has(#year[hidden]) #again{border:0;background:transparent}
+ #report nav:has(#year:not([hidden])) #year{max-width:38vw}
+ #report:lang(en) .tabs button{padding-inline:5px;font-size:12px}
+}

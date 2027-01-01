@@ -1,6 +1,7 @@
 // Synthetic events only. Both real files and demo data use the same aggregation path.
 window.sampleChat = function () {
-  const people = ['Аня', 'Миша'], messages = [];
+  const people = globalThis.document?.documentElement?.lang === 'en' ? ['Anna', 'Mike'] : ['Аня', 'Миша'];
+  const messages = [];
   let seed = 752;
   const rand = n => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

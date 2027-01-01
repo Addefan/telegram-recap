@@ -1,10 +1,12 @@
 # Telegram Recap
 
-[Open your recap](https://telegram.addefan.ru/) · [Export guide](https://telegram.addefan.ru/guide/) · [На русском](README.ru.md)
+[Open your recap](https://telegram.addefan.ru/en/) · [Export guide](https://telegram.addefan.ru/en/guide/) · [На русском](README.ru.md)
 
 Who usually started the conversation? How quickly did each of you reply? Turn a one-to-one Telegram chat into an interactive report and a set of stories. You can save the report as a standalone HTML file or download individual cards as PNGs.
 
-[Try the demo](https://telegram.addefan.ru/?demo=1) with a fictional chat. The interface and story captions are in Russian.
+[Try the demo](https://telegram.addefan.ru/en/?demo=1) with a fictional chat.
+
+Use **RU** in the header to switch to Russian and **EN** to return to English. You can switch languages while viewing your recap. The report and story captions change language without reopening your archive.
 
 ## Export a Telegram chat
 
@@ -12,17 +14,17 @@ Who usually started the conversation? How quickly did each of you reply? Turn a 
 2. Select **January 1 through December 31** for the calendar year you want to review.
 3. Under media, check every box except **Files**. Select **Machine-readable JSON** and click **Export**.
 4. For sticker previews and custom reactions, zip the entire export folder. Keep `result.json` and the media folders together. For the numbers alone, you can use `result.json` directly.
-5. Drop the ZIP or JSON file onto [Telegram Recap](https://telegram.addefan.ru/) or click **Загрузить экспорт** to choose it.
+5. Drop the ZIP or JSON file onto [Telegram Recap](https://telegram.addefan.ru/en/) or click **Open export** to choose it.
 
 Use one chat with messages from both people. Group chats, channels, full account exports and HTML exports are unsupported. The limit for `result.json` is 64 MiB after decompression. If yours is larger, export a shorter period.
 
 ## Explore your recap
 
-- If the export spans several years, use the menu at the top to switch between a year and the full history.
+- If the export spans several years, choose a year or **All time** from the menu at the top.
 - Compare who started more conversations, who wrote first each day and how many messages each person sent. Pick a response time of one minute, five minutes or one hour to see the share of replies within that interval.
 - Select a month, weekday or hour on the chart to see each person’s count. The calendar shows your longest streak.
-- Open **Смотреть сторис** to watch the stories. Swipe or use the arrow keys to move between cards. Choose **Своя музыка** to play a local track or **PNG** to save the current card at 1080 × 1920.
-- Choose **Скачать итоги** to save the selected period as an offline HTML report. Choose **Другой чат** to start over.
+- Select **Watch stories**. Swipe or use the arrow keys to move between cards. Choose **Add music** to play a track from your device or **PNG** to save the current card at 1080 × 1920.
+- Choose **Download recap** to save the selected period as an offline HTML report. Choose **Another chat** to start over.
 
 ## Privacy
 
@@ -46,9 +48,9 @@ python3 build.py
 node --test tests/*.test.cjs
 ```
 
-Open `dist/index.html` in your browser to use the app offline. Keep private exports and saved reports outside the repository. GitHub Actions publishes the site to GitHub Pages on pushes to `main`.
+For offline use, open `dist/en/index.html` in English or `dist/index.html` in Russian. Each file works on its own. Keep private exports and saved reports outside the repository.
 
-The separate `pages/` build includes the [home page](https://telegram.addefan.ru/), [export guide and FAQ](https://telegram.addefan.ru/guide/), [social preview](assets/social/recap-ru.png), sitemap and crawler files. After deployment, GitHub Actions notifies IndexNow of the two public pages only. Personal reports stay on the user's device.
+On pushes to `main`, GitHub Actions publishes the separate `pages/` build to GitHub Pages. It includes the [home page](https://telegram.addefan.ru/en/), [export guide and FAQ](https://telegram.addefan.ru/en/guide/) and [social preview](assets/social/recap-en.png) in both languages, plus the sitemap and crawler files. IndexNow receives only the four public page URLs. Personal reports stay on your device.
 
 ## License
 

@@ -1,5 +1,6 @@
 """Build the standalone reader for offline use and GitHub Pages. Only explicitly listed, non-chat assets are bundled."""
 import base64
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -54,7 +55,7 @@ def scripts(bank, web=None):
             name = f'emoji-{part + 1}.js'
             chunk = json.dumps(dict(items[part::2]), ensure_ascii=False)
             (web/name).write_text('Object.assign(window.recapPacks ??= {}, ' + chunk + ');\n', encoding='utf-8')
-            yield f'<script data-pack src="{name}"></script>'
+            yield f'<script data-pack src="@@PREFIX@@{name}"></script>'
     for path in [SRC/'generic-parser.js', SRC/'import.js', SRC/'demo.js', SRC/'reactions.js', SRC/'stories.js', SRC/'app.js']:
         code = path.read_text(encoding='utf-8')
         subprocess.run(['node', '--check', str(path)], check=True)
@@ -62,52 +63,86 @@ def scripts(bank, web=None):
         yield f'<script>\n{code}\n</script>'
 
 
-def render(template, values):
+def translations(prefix=''):
+    result = {lang: json.loads((SRC/'locales'/f'{prefix}{lang}.json').read_text(encoding='utf-8'))
+              for lang in seo.HOMES}
+    assert result['ru'].keys() == result['en'].keys(), 'Mismatched translation keys'
+    return result
+
+
+def switch(lang, guide=False, offline=False):
+    other, name = ('en', 'English') if lang == 'ru' else ('ru', 'Русский')
+    attrs = f'class="language" lang="{other}" aria-label="{name}" title="{name}"'
+    if offline:
+        return f'<button type="button" {attrs}>{other.upper()}</button>'
+    href = 'en/' if other == 'en' else '../'
+    if guide:
+        href = '../' + href + 'guide/'
+    return f'<a {attrs} hreflang="{other}" href="{href}">{other.upper()}</a>'
+
+
+def render(template, values, words):
     source = (SRC/template).read_text(encoding='utf-8')
     page = re.sub(r'@@([A-Z]+)@@', lambda m: values[m[1]], source)
+    # The initial language is readable without JS. Keep these attributes for
+    # switching an open report in memory, even inside a downloaded HTML file.
+    page = re.sub(r' data-i18n="(\w+)">', lambda m: m[0] + words[m[1]], page)
+    for key, attr in [('label', 'aria-label'), ('title', 'title')]:
+        page = re.sub(fr' data-{key}="(\w+)"', lambda m: m[0] + f' {attr}="{escape(words[m[1]])}"', page)
+    page = re.sub(r'\{\{(\w+)\}\}', lambda m: words[m[1]], page)
     assert not re.search(r'@@[A-Z]+@@|src="https?:|data:audio/', page)
     return page
 
 
 def build():
     local, web = HERE/'dist', HERE/'pages'
-    local.mkdir(exist_ok=True)
-    (web/'guide').mkdir(parents=True, exist_ok=True)
+    web.mkdir(exist_ok=True)
+    words, guide_words = translations(), translations('guide-')
     common = {name.upper(): (SRC/f'{name}.html').read_text(encoding='utf-8')
               for name in ['logo', 'symbols', 'report', 'steps']}
     bank = animations()
     css = '\n'.join(styles())
     icon = data(ASSETS/'art/icon-64.png')
+    app = {
+        **common, 'LICENSE': (HERE/'LICENSE').read_text(encoding='utf-8'), 'CSS': css,
+        'HERO': data(ASSETS/'art/hero.png'), 'TOUCH': data(ASSETS/'art/icon-180.png'),
+        'TRANSLATIONS': json.dumps(words, ensure_ascii=False).replace('<', r'\u003c'),
+    }
     for out in [local, web]:
         public = out == web
-        page = render('template.html', {
-            **common, 'LICENSE': (HERE/'LICENSE').read_text(encoding='utf-8'),
-            'METADATA': seo.metadata() if public else (
-                '<title>Telegram Recap · Год в переписке</title>\n<meta name="robots" content="noindex,nofollow">'),
-            'SELF': " 'self'" if public else '',
-            'HELP': 'guide/' if public else '#instructions',
-            'GUIDELINK': ('<a class="guide-link" href="guide/">Инструкция и ответы на вопросы</a>'
-                          if public else ''),
-            'CSS': css, 'SCRIPTS': '\n'.join(scripts(bank,web if public else None)),
-            'HERO': data(ASSETS/'art/hero.png'),
-            'ICON': 'favicon.png' if public else icon,
-            'BACKUP': f' data-offline="{icon}"' if public else '',
-            'TOUCH': data(ASSETS/'art/icon-180.png'),
-        })
-        assert page.count('<template ') == page.count('</template>') == 1
-        if not public:
-            assert not re.search(r'<script[^>]+ src=|href="https?:', page)
-        (out/'index.html').write_text(page, encoding='utf-8')
+        bundle = '\n'.join(scripts(bank,web if public else None))
+        for lang, folder in [('ru', out), ('en', out/'en')]:
+            folder.mkdir(parents=True, exist_ok=True)
+            prefix = '../' if lang == 'en' else ''
+            page = render('template.html', {
+                **app, 'LANG': lang, 'SWITCH': switch(lang, offline=not public),
+                'METADATA': seo.metadata(lang=lang) if public else (
+                    f'<title>Telegram Recap · {words[lang]["heading"]}</title>\n<meta name="robots" content="noindex,nofollow">'),
+                'SELF': " 'self'" if public else '',
+                'HELP': 'guide/' if public else '#instructions',
+                'GUIDELINK': '<a class="guide-link" href="guide/" data-i18n="readMore"></a>' if public else '',
+                'SCRIPTS': bundle.replace('@@PREFIX@@', prefix),
+                'ICON': prefix + 'favicon.png' if public else icon,
+                'BACKUP': f' data-offline="{icon}"' if public else '',
+            }, words[lang])
+            assert page.count('<template ') == page.count('</template>') == 1
+            if not public:
+                assert not re.search(r'<script[^>]+ src=|href="https?:', page)
+            target = folder/'index.html'
+            target.write_text(page, encoding='utf-8')
+            print('Built', target.relative_to(HERE), target.stat().st_size, 'bytes')
+            if public:
+                guide = render('guide.html', {
+                    **common, 'LANG': lang, 'METADATA': seo.metadata(guide=True, lang=lang),
+                    'SWITCH': switch(lang, guide=True), 'ICON': '../' + prefix + 'favicon.png',
+                    'CSS': '\n'.join(fonts()) + (SRC/'guide.css').read_text(encoding='utf-8'),
+                }, words[lang] | guide_words[lang])
+                (folder/'guide').mkdir(exist_ok=True)
+                (folder/'guide/index.html').write_text(guide, encoding='utf-8')
+                image = f'recap-{lang}.png'
+                shutil.copyfile(ASSETS/'social'/image, web/image)
         shutil.copyfile(ASSETS/'art/hero.png', out/'hero.png')
         shutil.copyfile(ASSETS/'art/icon-64.png', out/'favicon.png')
-        print('Built', out.name + '/index.html', (out/'index.html').stat().st_size, 'bytes')
-
-    guide = render('guide.html', {
-        **common, 'METADATA': seo.metadata(guide=True),
-        'CSS': '\n'.join(fonts()) + (SRC/'guide.css').read_text(encoding='utf-8'),
-    })
-    (web/'guide/index.html').write_text(guide, encoding='utf-8')
-    shutil.copyfile(ASSETS/'social/recap-ru.png', web/'recap-ru.png')
     for name, text in seo.search_files().items():
         (web/name).write_text(text, encoding='utf-8')
 

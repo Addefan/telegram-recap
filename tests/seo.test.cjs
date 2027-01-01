@@ -8,9 +8,8 @@ const root = join(__dirname, '..');
 const dir = join(root, 'pages');
 const read = file => fs.readFileSync(join(dir,file),'utf8');
 const site = 'https://telegram.addefan.ru/';
-const pages = [['index.html',site],['guide/index.html',site+'guide/']];
+const pages = ['','guide/','en/','en/guide/'].map(path => [path+'index.html',site+path]);
 const home = read('index.html');
-const image = site+'recap-ru.png';
 
 test('only public assets ship to Pages and each HTML or script is smaller than 2 MB', () => {
   const files = fs.readdirSync(dir,{recursive:true}).map(path => path.replaceAll('\\','/'));
@@ -18,11 +17,15 @@ test('only public assets ship to Pages and each HTML or script is smaller than 2
   assert.ok(proof);
   assert.equal(read(proof).trim()+'.txt',proof);
   assert.deepEqual(files.sort(),[proof,'emoji-1.js','emoji-2.js','guide','guide/index.html',
-    'favicon.png','hero.png','index.html','llms.txt','recap-ru.png','robots.txt','sitemap.xml'].sort());
+    'en','en/index.html','en/guide','en/guide/index.html',
+    'favicon.png','hero.png','index.html','llms.txt','recap-ru.png','recap-en.png','robots.txt','sitemap.xml'].sort());
   for (const file of files) assert.ok(fs.statSync(join(dir,file)).size < 2_000_000,file);
   assert.ok(home.includes('<script id="payload" type="application/json">null</script>'));
   assert.ok(home.includes("connect-src 'none'"));
   assert.deepEqual([...home.matchAll(/<script [^>]*src="([^"]+)"/g)].map(m=>m[1]),['emoji-1.js','emoji-2.js']);
+  const en = read('en/index.html');
+  assert.deepEqual([...en.matchAll(/<script [^>]*src="([^"]+)"/g)].map(m=>new URL(m[1],site+'en/').href),
+    [site+'emoji-1.js',site+'emoji-2.js']);
   const offline = fs.readFileSync(join(root,'dist/index.html'),'utf8');
   const bank = JSON.parse(offline.match(/<script id="emoji-bank" type="application\/json">(.*?)<\/script>/)[1]);
   const packs = {};
@@ -39,19 +42,33 @@ test('static HTML has coherent canonical URLs, social cards and schema.org data'
   assert.ok(home.includes("img-src data: blob: 'self'"));
   assert.ok(read('guide/index.html').includes('href="../favicon.png"'));
   assert.ok(fs.readFileSync(join(root,'dist/index.html'),'utf8').includes('href="data:image/png;base64,'+icon+'"'));
-  const png = fs.readFileSync(join(dir,'recap-ru.png'));
-  assert.ok(png.equals(fs.readFileSync(join(root,'assets/social/recap-ru.png'))));
-  assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
-  assert.equal(png.readUInt32BE(16),1200);
-  assert.equal(png.readUInt32BE(20),630);
+  for (const lang of ['ru','en']) {
+    const name = 'recap-'+lang+'.png';
+    const png = fs.readFileSync(join(dir,name));
+    assert.ok(png.equals(fs.readFileSync(join(root,'assets/social',name))));
+    assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),1200);
+    assert.equal(png.readUInt32BE(20),630);
+  }
   for (const [file,url] of pages) {
+    const lang = file.startsWith('en/') ? 'en' : 'ru';
+    const guide = file.includes('guide/') ? 'guide/' : '';
+    const image = site+'recap-'+lang+'.png';
+    const home = lang==='en' ? site+'en/' : site;
     const head = read(file).split('</head>')[0];
+    assert.ok(head.includes('<html lang="'+lang+'"'));
+    const iconPath = head.match(/<link rel="icon"[^>]+href="([^"]+)"/)[1];
+    assert.equal(new URL(iconPath,url).href,site+'favicon.png');
+    for (const [other,path] of [['ru',''],['en','en/'],['x-default','']]) {
+      assert.ok(head.includes('<link rel="alternate" hreflang="'+other+'" href="'+site+path+guide+'">'));
+    }
     assert.ok(head.slice(0,512).includes('<meta charset="UTF-8">'));
     assert.ok(head.includes('<link rel="canonical" href="'+url+'">'));
     const title = head.match(/<title>(.+?)<\/title>/)[1];
     const tags = Object.fromEntries([...head.slice(0,5000).matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g)].map(m=>m.slice(1)));
     assert.equal(tags.robots,'index,follow,max-image-preview:large');
     assert.equal(tags['og:url'],url);
+    assert.equal(tags['og:locale'],lang==='en'?'en_US':'ru_RU');
     assert.equal(tags['og:image:type'],'image/png');
     assert.equal(tags['og:image:width'],'1200');
     assert.equal(tags['og:image:height'],'630');
@@ -64,13 +81,13 @@ test('static HTML has coherent canonical URLs, social cards and schema.org data'
     }
     const graph = JSON.parse(head.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
     assert.equal(graph.find(d=>d['@type']==='WebPage').url,url);
-    assert.equal(graph.find(d=>d['@type']==='WebApplication').url,site);
+    assert.equal(graph.find(d=>d['@type']==='WebApplication').url,home);
     assert.equal(graph.find(d=>d['@type']==='WebSite').name,'Telegram Recap');
     assert.ok(head.includes(tags.description));
   }
 });
 
-test('search discovery and navigation expose only the two public pages', () => {
+test('search discovery and navigation expose only the four public pages', () => {
   assert.ok(read('robots.txt').includes('Sitemap: '+site+'sitemap.xml'));
   assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]),pages.map(p=>p[1]));
   for (const [,url] of pages) assert.ok(read('llms.txt').includes('('+url+')'));
@@ -81,4 +98,45 @@ test('search discovery and navigation expose only the two public pages', () => {
   assert.ok(guide.includes('Как считается время ответа?'));
   assert.ok(!/<script(?! type="application\/ld\+json")/.test(guide));
   assert.ok(!guide.includes('id="payload"'));
+});
+
+test('home and guide switch to their exact counterparts and have localized static copy', () => {
+  for (const [file,url] of pages) {
+    const en = file.startsWith('en/'), guide = file.includes('guide/');
+    const body = read(file).split('<body>')[1].split('<script')[0];
+    const other = body.match(/<a class="language" [^>]*href="([^"]+)"/)[1];
+    assert.equal(new URL(other,url).href,site+(en?'':'en/')+(guide?'guide/':''));
+    assert.equal(new URL(body.match(/<a class="brand" href="([^"]+)"/)[1],url).href,site+(en?'en/':''));
+    assert.ok(!body.includes('@@') && !body.includes('{{'));
+    if (en) assert.doesNotMatch(body.replaceAll('Русский',''),/[А-Яа-яЁё]/u);
+    assert.ok(body.includes(en ? 'Machine-readable JSON' : 'Машиночитаемый JSON'));
+    assert.ok(body.includes(en ? 'Download recap' : 'Скачать итоги'));
+    if (guide) {
+      assert.ok(body.includes('href="../?demo=1"'));
+      assert.ok(body.includes(en ? 'How is reply time calculated?' : 'Как считается время ответа?'));
+    } else {
+      assert.ok(body.includes(en ? 'Open export' : 'Загрузить экспорт'));
+      assert.ok(body.includes(en ? 'Watch stories' : 'Смотреть сторис'));
+      assert.ok(body.includes('id="help-open" href="guide/"'));
+    }
+  }
+});
+
+test('both offline dictionaries cover the app and preserve interpolation fields', () => {
+  const extracted = page => JSON.parse(page.match(/<script id="translations" type="application\/json">(.*?)<\/script>/)[1]);
+  const dictionaries = extracted(home);
+  const code = fs.readFileSync(join(root,'src/app.js'),'utf8');
+  const keys = new Set([...code.matchAll(/\bwords\.(\w+)/g)].map(m=>m[1]));
+  for (const [,key] of home.matchAll(/ data-(?:i18n|title|label)="(\w+)"/g)) keys.add(key);
+  for (const [lang,dir] of [['en','en/'],['ru','']]) {
+    const offline = fs.readFileSync(join(root,'dist',dir,'index.html'),'utf8');
+    assert.deepEqual(extracted(offline),dictionaries);
+    for (const key of keys) assert.ok(dictionaries[lang][key],lang+' missing '+key);
+    const labels = dictionaries[lang];
+    for (const [key,label] of Object.entries(labels)) {
+      if (key.endsWith('Count')) assert.equal(label.length,lang==='ru'?3:2,key);
+      const fields = value => String(value).match(/\{\w+\}/g)?.sort() || [];
+      assert.deepEqual(fields(label),fields(dictionaries.ru[key]),key);
+    }
+  }
 });

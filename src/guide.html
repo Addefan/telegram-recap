@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-set="5">
+<html lang="@@LANG@@" data-set="5">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,40 +7,43 @@
 @@METADATA@@
 <meta name="theme-color" content="#111017">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self'; base-uri 'none'; form-action 'none'">
-<link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="@@ICON@@">
 <style>@@CSS@@</style>
 </head>
 <body>
 <header class="mast">
- <a class="brand" href="../" aria-label="Telegram Recap — на главную">@@LOGO@@Telegram Recap</a>
- <a class="sample" href="../?demo=1">Посмотреть демо</a>
+ <a class="brand" href="../" aria-label="{{home}}">@@LOGO@@Telegram Recap</a>
+ <nav>
+  <a class="sample" href="../?demo=1">{{demo}}</a>
+  @@SWITCH@@
+ </nav>
 </header>
 <main>
- <h1>Как выгрузить чат из Telegram</h1>
- <section aria-label="Инструкция по экспорту">
+ <h1>{{guideHeading}}</h1>
+ <section aria-label="{{guideInstructions}}">
 @@STEPS@@
- <a class="primary" href="../">Открыть Telegram Recap <span aria-hidden="true">↗</span></a>
+ <a class="primary" href="../">{{guideOpen}} <span aria-hidden="true">↗</span></a>
  </section>
  <section id="faq">
-  <h2>Частые вопросы</h2>
-  <h3 id="format">Что выбрать, JSON или ZIP?</h3>
-  <p>Для подсчёта сообщений, времени ответа, дней на связи и реакций хватит <b>result.json</b>. Стандартные реакции уже есть в приложении. Если хотите увидеть свои эмодзи и точные превью стикеров, выберите ZIP с медиа. Без файлов стикеры с одним и тем же эмодзи могут попасть в общую группу.</p>
-  <h3 id="errors">Почему файл не открывается?</h3>
-  <p>Проверьте, что в экспорте один личный чат и за выбранный период писали оба собеседника. Группы, каналы, экспорт всего аккаунта и HTML не подходят. Если сам <b>result.json</b> после распаковки больше 64 МиБ, выберите более короткий период.</p>
-  <h3 id="years">Как посмотреть итоги за другой год?</h3>
-  <p>Если в файле есть сообщения за несколько лет, в шапке отчёта появится выбор года. Можно посмотреть один календарный год или всю переписку из файла.</p>
-  <h3 id="reply-time">Как считается время ответа?</h3>
-  <p>Telegram Recap считает время от последнего сообщения одного участника до первого ответа другого. Если вам написали в 12:00 и ещё раз в 12:03, а вы ответили в 12:04, время ответа составит одну минуту. Пауза дольше шести часов начинает новый разговор и в расчёт не входит.</p>
-  <p>В отчёте показана медиана. Например, для ответов через 10 секунд, 40 секунд и 5 минут она составит 40 секунд.</p>
-  <h3 id="privacy">Кто видит мою переписку?</h3>
-  <p>Архив обрабатывается в браузере на вашем устройстве. Приложение не отправляет сообщения и медиа на сервер. У личного отчёта нет публичной ссылки. Нажмите на логотип или «Другой чат», чтобы вернуться к выбору файла.</p>
-  <h3 id="share">Как поделиться итогами?</h3>
-  <p>В сторис нажмите <b>PNG</b>, чтобы сохранить одну карточку. Кнопка <b>«Скачать итоги»</b> сохраняет интерактивный HTML-отчёт, который открывается без интернета. В нём будут имена, статистика и доступные превью. Перед отправкой проверьте, чем вы готовы поделиться.</p>
+  <h2>{{guideFaq}}</h2>
+  <h3 id="format">{{guideFormat}}</h3>
+  <p>{{guideFormatAnswer}}</p>
+  <h3 id="errors">{{guideErrors}}</h3>
+  <p>{{guideErrorsAnswer}}</p>
+  <h3 id="years">{{guideYears}}</h3>
+  <p>{{guideYearsAnswer}}</p>
+  <h3 id="reply-time">{{guideReply}}</h3>
+  <p>{{guideReplyAnswer}}</p>
+  <p>{{guideMedian}}</p>
+  <h3 id="privacy">{{guidePrivacy}}</h3>
+  <p>{{guidePrivacyAnswer}}</p>
+  <h3 id="share">{{guideShare}}</h3>
+  <p>{{guideShareAnswer}}</p>
  </section>
 </main>
 <footer>
- <a href="../">К итогам переписки</a>
- <a href="https://github.com/Addefan/telegram-recap">Исходный код</a>
+ <a href="../">{{guideBack}}</a>
+ <a href="https://github.com/Addefan/telegram-recap">{{guideSource}}</a>
 </footer>
 </body>
 </html>

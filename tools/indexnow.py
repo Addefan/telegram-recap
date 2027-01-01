@@ -1,10 +1,10 @@
-"""Notify IndexNow of the two published pages after a successful Pages deployment."""
+"""Notify IndexNow of both languages after a successful Pages deployment."""
 import json
 from time import sleep
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
-from seo import ROOT, GUIDE, INDEX_KEY
+from seo import ROOT, PUBLIC_URLS, INDEX_KEY
 
 
 def notify():
@@ -23,13 +23,13 @@ def notify():
 
     # Public URLs only. No exports, generated reports, or query parameters.
     payload = {'host': urlsplit(ROOT).hostname, 'key': INDEX_KEY,
-               'keyLocation': key_url, 'urlList': [ROOT, GUIDE]}
+               'keyLocation': key_url, 'urlList': PUBLIC_URLS}
     req = Request('https://api.indexnow.org/indexnow', data=json.dumps(payload).encode(),
                   headers={'Content-Type': 'application/json; charset=utf-8'})
     with urlopen(req, timeout=15) as response:
         if response.status not in (200, 202):
             raise ValueError(f'Unexpected HTTP {response.status}')
-        print(f'IndexNow received the home page and guide, HTTP {response.status}')
+        print(f'IndexNow received {len(PUBLIC_URLS)} public URLs, HTTP {response.status}')
 
 
 if __name__ == '__main__':

@@ -2,8 +2,12 @@
 (function (global) {
   'use strict';
   const HOUR = 3600, DAY = 24 * HOUR, GAP = 6 * HOUR;
+  const english = () => globalThis.document?.documentElement?.lang === 'en';
+  const issue = (ru, en) => Object.assign(new Error(english() ? en : ru), {recap:true});
   const months = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
   const shortMonths = 'янв фев мар апр май июн июл авг сен окт ноя дек'.split(' ');
+  const monthsEn = 'January February March April May June July August September October November December'.split(' ');
+  const abbreviated = () => english() ? monthsEn.map(m => m.slice(0, 3)) : shortMonths.slice();
   const pair = () => [0, 0];
   const sum = ([a, b]) => a + b;
   const clean = value => typeof value === 'string'
@@ -13,8 +17,14 @@
   const who = row => clean(row.from) || clean(row.author) || clean(row.actor);
   const id = row => token(row.from_id ?? row.actor_id ?? row.author_id).replace(/^user(?=\d+$)/, '');
   const displayName = name => clip(name.replace(/^@?[a-z\d_][a-z\d_.-]*\s+(?=[А-Яа-яЁё])/, ''), 48);
-  const formatDate = d => d.getUTCDate() + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
-  const notPersonal = 'Загрузите личный диалог двух человек. Группы и каналы не поддерживаются.';
+  function formatDate(d, includeYear = true) {
+    const day = d.getUTCDate(), month = d.getUTCMonth(), year = d.getUTCFullYear();
+    return english()
+      ? monthsEn[month] + ' ' + day + (includeYear ? ', ' + year : '')
+      : day + ' ' + months[month] + (includeYear ? ' ' + year : '');
+  }
+  const notPersonal = () => issue('Загрузите личный диалог двух человек. Группы и каналы не поддерживаются.',
+    'Choose a private chat between two people. Groups and channels aren’t supported.');
 
   // The calendar always uses the wall clock in Telegram's date string.
   // Unix timestamps measure elapsed time across changes of UTC offset.
@@ -41,7 +51,7 @@
   function participants(source) {
     const records = [], ids = new Map(), aliases = new Map(), years = new Set();
     function create(name) {
-      if (ids.size >= 2) throw Error(notPersonal);
+      if (ids.size >= 2) throw notPersonal();
       return {name, count: 0, latest: -Infinity};
     }
     for (const row of source) {
@@ -66,7 +76,8 @@
       records.push(time);
       years.add(time.day.slice(0, 4));
     }
-    if (!records.length) throw Error('В файле нет обычных сообщений с датами. Проверьте период экспорта.');
+    if (!records.length) throw issue('В файле нет обычных сообщений с датами. Проверьте период экспорта.',
+      'No dated messages found. Check the date range of your export.');
     for (const r of records) {
       if (!r.key && !aliases.has(r.name)) {
         const person = create(r.name);
@@ -74,14 +85,17 @@
         aliases.set(r.name, person);
       }
       r.person = r.key ? ids.get(r.key) : aliases.get(r.name);
-      if (!r.person) throw Error('Не удалось различить авторов. Выберите исходный JSON из Telegram Desktop.');
+      if (!r.person) throw issue('Не удалось различить авторов. Выберите исходный JSON из Telegram Desktop.',
+        'Couldn’t tell the senders apart. Choose the original JSON file from Telegram Desktop.');
       r.person.count++;
     }
-    if (ids.size !== 2) throw Error('В файле есть сообщения только одного участника. Выгрузите период, в котором писали оба.');
+    if (ids.size !== 2) throw issue('В файле есть сообщения только одного участника. Выгрузите период, в котором писали оба.',
+      'Only one person sent messages. Export a period when both of you wrote.');
     const people = [...ids.values()].sort((a, b) => b.count - a.count);
+    const unnamed = people.map(p => !p.name);
     const names = people.map((p, index) => {
       p.index = index;
-      return displayName(p.name) || 'Участник ' + (index + 1);
+      return displayName(p.name) || (english() ? 'Participant ' : 'Участник ') + (index + 1);
     });
     if (names[0] === names[1]) names.forEach((v, i) => {names[i] = v + ' ' + (i + 1)});
     function author(entry) {
@@ -89,7 +103,7 @@
       const key = id(entry);
       return (key ? ids.get(key) : aliases.get(who(entry)))?.index;
     }
-    return {records, names, author, years: [...years].sort().reverse()};
+    return {records, names, unnamed, author, years: [...years].sort().reverse()};
   }
 
   // Fixed-sized histograms keep the central response times linear in the
@@ -166,15 +180,18 @@
   function parseTelegramExport(input, year = 'all') {
     const source = input?.result && !input.messages ? input.result : input;
     if (source?.chats || source?.left_chats || source?.personal_information) {
-      throw Error('Это экспорт аккаунта. Откройте один диалог в Telegram Desktop и выберите «Экспорт истории чата» в формате JSON.');
+      throw issue('Это экспорт аккаунта. Откройте один диалог в Telegram Desktop и выберите «Экспорт истории чата» в формате JSON.',
+        'This is a full account export. Open one chat in Telegram Desktop, choose “Export chat history” and select JSON.');
     }
-    if (/group|channel|saved_messages/i.test(clean(source?.type))) throw Error(notPersonal);
+    if (/group|channel|saved_messages/i.test(clean(source?.type))) throw notPersonal();
     const raw = Array.isArray(source) ? source : source?.messages;
-    if (!Array.isArray(raw)) throw Error('Выберите result.json из экспорта одного диалога в Telegram Desktop.');
-    const {records, names, years, author} = participants(raw);
+    if (!Array.isArray(raw)) throw issue('Выберите result.json из экспорта одного диалога в Telegram Desktop.',
+      'Choose result.json from a single chat exported in Telegram Desktop.');
+    const {records, names, unnamed, years, author} = participants(raw);
     const period = year == null || year === '' ? 'all' : String(year);
     const selected = period === 'all' ? records : records.filter(r => r.day.slice(0, 4) === period);
-    if (!selected.length) throw Error('В выбранном году нет сообщений. Выберите другой период.');
+    if (!selected.length) throw issue('В выбранном году нет сообщений. Выберите другой период.',
+      'No messages found for that year. Choose a different period.');
     selected.sort((a, b) => a.when - b.when);
     const startDate = new Date(selected[0].wall), endDate = new Date(selected[selected.length - 1].wall);
     const counts = pair(), firstStarts = pair(), firstByDay = pair(), voiceSecondsBy = pair();
@@ -183,6 +200,7 @@
     const active = new Map(), replies = [], replySamples = [[], []];
     const ranking = [new Map(), new Map()], reactionCounts = pair(), stickersByKey = new Map();
     const stickerMode = selected.some(r => r.row.media_type === 'sticker' && stickerId(r.row)) ? 'file' : 'emoji';
+    const stickerLabel = english() ? 'Sticker' : 'Стикер';
     const voiceDurations = [];
     let longestVoice = 0, nightMessages = 0, audios = 0, previous = null, reactionTotal = 0;
     let simultaneous = 0, prevMatched = false, identifiedStickers = 0;
@@ -220,9 +238,9 @@
         const label = emojiOf(row.sticker_emoji) || emojiOf(row.emoji);
         const key = stickerMode === 'file' ? stickerId(row) : label;
         if (key) {
-          if (!stickersByKey.has(key)) stickersByKey.set(key, {key, label: label || 'Стикер', count: 0, counts: pair()});
+          if (!stickersByKey.has(key)) stickersByKey.set(key, {key, label: label || stickerLabel, count: 0, counts: pair()});
           const sticker = stickersByKey.get(key);
-          if (label && sticker.label === 'Стикер') sticker.label = label;
+          if (label && sticker.label === stickerLabel) sticker.label = label;
           sticker.count++;
           sticker.counts[i]++;
           identifiedStickers++;
@@ -251,8 +269,8 @@
     const medians = replySamples.map(median);
     const byName = values => Object.fromEntries(names.map((name, i) => [name, values[i]]));
     const stats = {
-      names, total: selected.length, counts, activeDays: daily.length,
-      startDate, endDate, firstStarts, firstByDay, months: month, monthLabels: shortMonths.slice(),
+      names, unnamed, total: selected.length, counts, activeDays: daily.length,
+      startDate, endDate, firstStarts, firstByDay, months: month, monthLabels: abbreviated(),
       hours, week, days: daily.map(d => d.total), media, nightMessages, simultaneous,
       peakDay: new Date(peak.date + 'T12:00:00Z'),
       peakCounts: peak.counts, peakTotal: peak.total, longestStreak: streak(daily),
@@ -266,5 +284,5 @@
     return stats;
   }
 
-  global.TelegramRecapParser = {parseTelegramExport, formatDate, shortMonths};
+  global.TelegramRecapParser = {parseTelegramExport, formatDate, get shortMonths() {return abbreviated();}};
 })(typeof window === 'undefined' ? globalThis : window);

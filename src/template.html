@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-set="5">
+<html lang="@@LANG@@" data-set="5">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,51 +16,56 @@
 @@SYMBOLS@@
 <div id="upload">
  <header class="mast">
-  <a class="brand" href="./" aria-label="Telegram Recap — на главную">@@LOGO@@Telegram Recap</a>
-  <a id="help-open" href="@@HELP@@"><svg class="ic"><use href="#help"/></svg>Как получить экспорт?</a>
+  <a class="brand" href="./" data-label="home">@@LOGO@@Telegram Recap</a>
+  <div class="mast-links">
+   <a id="help-open" href="@@HELP@@"><svg class="ic"><use href="#help"/></svg><span data-i18n="help"></span></a>
+   @@SWITCH@@
+  </div>
  </header>
  <main class="welcome">
   <img id="mascots" src="@@HERO@@" width="320" height="200" alt="">
-  <h1>Год в переписке</h1>
-  <p class="lead">Кто чаще писал первым и как быстро вы отвечали друг другу? Откройте экспорт чата из Telegram и посмотрите итоги года в&nbsp;цифрах и&nbsp;сторис.</p>
+  <h1 data-i18n="heading"></h1>
+  <p class="lead" data-i18n="lead"></p>
   <div class="upload-box">
    <label id="pick" for="file">
-    <svg class="ic" aria-hidden="true"><use href="#up"/></svg><span>Загрузить экспорт</span>
-    <input id="file" type="file" accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" aria-label="Загрузить экспорт" aria-describedby="hint">
+    <svg class="ic" aria-hidden="true"><use href="#up"/></svg><span data-i18n="pick"></span>
+    <input id="file" type="file" accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" data-label="pick" aria-describedby="hint">
    </label>
-   <p id="hint">Или перетащите в окно <b>result.json</b> или <b>ZIP</b> с одним диалогом</p>
+   <p id="hint" data-i18n="hint"></p>
    <p id="uploadError" role="alert" hidden></p>
   </div>
-  <button id="demo" type="button"><svg class="ic"><use href="#play"/></svg>Посмотреть демо</button>
-  <noscript>Для чтения файла откройте эту страницу в браузере с включённым JavaScript.</noscript>
+  <button id="demo" type="button"><svg class="ic"><use href="#play"/></svg><span data-i18n="demo"></span></button>
+  <noscript>{{noScript}}</noscript>
  </main>
- <p class="privacy"><svg class="ic" aria-hidden="true"><use href="#lock"/></svg>Чат обрабатывается только на этом устройстве</p>
+ <p class="privacy"><svg class="ic" aria-hidden="true"><use href="#lock"/></svg><span data-i18n="privacy"></span></p>
 </div>
 <dialog id="instructions" aria-labelledby="how-title">
  <div>
-  <button type="button" aria-label="Закрыть" id="help-close"><svg class="ic"><use href="#close"/></svg></button>
-  <h2 id="how-title">Как получить экспорт</h2>
+  <button type="button" data-label="close" id="help-close"><svg class="ic"><use href="#close"/></svg></button>
+  <h2 id="how-title" data-i18n="how"></h2>
 @@STEPS@@
   @@GUIDELINK@@
-  <p class="how-note">Экспорт всего аккаунта и файлы HTML не подходят. Чтобы начать заново, нажмите <b>«Другой чат»</b>.</p>
+  <p class="how-note" data-i18n="howNote"></p>
  </div>
 </dialog>
 <div id="report" class="shell" data-nosnippet hidden></div>
 <template id="report-template">
  <header>
-  <a class="brand" href="./" aria-label="Telegram Recap — на главную">@@LOGO@@<span id="brand-label"></span></a>
-  <nav aria-label="Управление итогами">
-   <select id="year" aria-label="Период отчёта" hidden></select>
-   <button id="download" type="button" title="Скачать итоги отдельным HTML-файлом" aria-label="Скачать итоги"><svg class="ic"><use href="#down"/></svg><span>Скачать итоги</span></button>
-   <button id="again" type="button"><svg class="ic"><use href="#reload"/></svg>Другой чат</button>
+  <a class="brand" href="./" data-label="home">@@LOGO@@<span id="brand-label"></span></a>
+  <nav data-label="tools">
+   <select id="year" data-label="period" hidden></select>
+   <button id="download" type="button" data-title="saveTitle" data-label="save"><svg class="ic"><use href="#down"/></svg><span data-i18n="save"></span></button>
+   <button id="again" type="button" data-label="again" data-title="again"><svg class="ic"><use href="#reload"/></svg><span data-i18n="again"></span></button>
+   <button class="language" type="button"></button>
   </nav>
  </header>
  <main id="start">@@REPORT@@</main>
- <footer><button class="launch">Смотреть сторис <svg class="ic"><use href="#play"/></svg></button></footer>
+ <footer><button class="launch"><span data-i18n="watch"></span><svg class="ic"><use href="#play"/></svg></button></footer>
 </template>
-<div id="drop" hidden><div><svg class="ic"><use href="#up"/></svg>Отпустите файл здесь</div></div>
+<div id="drop" hidden><div><svg class="ic"><use href="#up"/></svg><span data-i18n="drop"></span></div></div>
 <div id="feedback" role="status" hidden></div>
 <script id="payload" type="application/json">null</script>
+<script id="translations" type="application/json">@@TRANSLATIONS@@</script>
 <!-- Telegram Recap · AGPL-3.0-only
 Source: https://github.com/Addefan/telegram-recap
 @@LICENSE@@

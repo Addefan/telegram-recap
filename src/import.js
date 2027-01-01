@@ -3,11 +3,19 @@
 (() => {
   'use strict';
   const MiB = 1024 * 1024, jsonLimit = 64 * MiB;
-  const tooLarge = 'Файл JSON больше 64 МБ. Экспортируйте один чат за меньший период.';
-  const damaged = 'Не удалось прочитать ZIP. Распакуйте архив и выберите result.json.';
-  const unsupported = 'Распакуйте архив и выберите result.json. Это сжатие ZIP не поддерживается браузером.';
-  const split = 'Выберите цельный ZIP или распакуйте архив и откройте result.json.';
-  const check = (v, message = damaged) => { if (!v) throw new Error(message); };
+  const tooLarge = ['Файл JSON больше 64 МБ. Экспортируйте один чат за меньший период.',
+    'The JSON file is larger than 64 MiB. Export one chat for a shorter period.'];
+  const damaged = ['Не удалось прочитать ZIP. Распакуйте архив и выберите result.json.',
+    'Couldn’t read this ZIP. Unzip it and choose result.json.'];
+  const unsupported = ['Распакуйте архив и выберите result.json. Это сжатие ZIP не поддерживается браузером.',
+    'Your browser doesn’t support this ZIP compression method. Unzip the file and choose result.json.'];
+  const split = ['Выберите цельный ZIP или распакуйте архив и откройте result.json.',
+    'Choose a single ZIP file or unzip the archive and open result.json.'];
+  function issue([ru, en]) {
+    const message = globalThis.document?.documentElement?.lang === 'en' ? en : ru;
+    return Object.assign(new Error(message), {recap:true});
+  }
+  const check = (v, message = damaged) => { if (!v) throw issue(message); };
   const u16 = (v, i) => v.getUint16(i, true);
   const u32 = (v, i) => v.getUint32(i, true);
   function u64(v, i) {
@@ -43,7 +51,8 @@
       check(u32(large, 0) === 0x06064b50 && !u32(large, 16) && !u32(large, 20), split);
       count = u64(large, 32); size = u64(large, 40); offset = u64(large, 48);
     }
-    check(size <= 32 * MiB && count <= 200000, 'В ZIP слишком много файлов. Распакуйте его и выберите result.json.');
+    check(size <= 32 * MiB && count <= 200000, ['В ZIP слишком много файлов. Распакуйте его и выберите result.json.',
+      'There are too many files in this ZIP. Unzip it and choose result.json.']);
     check(offset + size <= start + p && size >= 46 * count);
     const dir = await part(file, offset, size);
     const decoder = new TextDecoder(), entries = new Map(), matches = [];
@@ -73,8 +82,10 @@
       }
       at = next;
     }
-    check(matches.length, 'В ZIP нет result.json. Выберите экспорт чата Telegram в формате JSON.');
-    check(matches.length === 1, 'В ZIP несколько файлов result.json. Выберите экспорт одного чата.');
+    check(matches.length, ['В ZIP нет result.json. Выберите экспорт чата Telegram в формате JSON.',
+      'This ZIP doesn’t contain result.json. Choose a Telegram chat exported in JSON format.']);
+    check(matches.length === 1, ['В ZIP несколько файлов result.json. Выберите экспорт одного чата.',
+      'This ZIP contains multiple result.json files. Choose an export of just one chat.']);
     const name = matches[0];
     return {file, entries, offset, json:entries.get(name), folder:name.slice(0, name.lastIndexOf('/') + 1)};
   }
@@ -85,7 +96,8 @@
   });
   async function unpack(zip, item, max) {
     const {packed, uncompressed, method, local} = item;
-    check(!(item.flags & 1), 'ZIP защищён паролем. Распакуйте его и выберите result.json.');
+    check(!(item.flags & 1), ['ZIP защищён паролем. Распакуйте его и выберите result.json.',
+      'This ZIP is password protected. Unzip it and choose result.json.']);
     check(uncompressed <= max && packed <= max + MiB, tooLarge);
     check(method === 0 || method === 8, unsupported);
     const head = await part(zip.file, local, 30);
@@ -99,7 +111,7 @@
     } else {
       let inflate;
       try { inflate = new DecompressionStream('deflate-raw'); }
-      catch { throw new Error(unsupported); }
+      catch { throw issue(unsupported); }
       const reader = blob.stream().pipeThrough(inflate).getReader();
       bytes = new Uint8Array(uncompressed);
       let written = 0;
@@ -114,7 +126,7 @@
         check(written === bytes.length);
       } catch {
         await reader.cancel().catch(() => {});
-        throw new Error(damaged);
+        throw issue(damaged);
       } finally { reader.releaseLock(); }
     }
     let crc = 0xffffffff;
@@ -249,18 +261,23 @@
   }
 
   window.readRecapExport = async file => {
-    check(file?.size, 'Файл пуст. Выберите result.json или ZIP с экспортом чата.');
+    check(file?.size, ['Файл пуст. Выберите result.json или ZIP с экспортом чата.',
+      'The file is empty. Choose result.json or a ZIP containing your chat export.']);
     let text, zip, source;
     if (/\.zip$/i.test(file.name)) {
       zip = await catalog(file);
       text = new TextDecoder().decode(await unpack(zip, zip.json, jsonLimit));
     } else {
-      check(/\.json$/i.test(file.name), 'Выберите result.json или ZIP с экспортом чата Telegram в формате JSON.');
+      check(/\.json$/i.test(file.name), ['Выберите result.json или ZIP с экспортом чата Telegram в формате JSON.',
+        'Choose result.json or a ZIP containing a Telegram chat exported in JSON format.']);
       check(file.size <= jsonLimit, tooLarge);
       text = await file.text();
     }
     try { source = JSON.parse(text.replace(/^\uFEFF/, '')); }
-    catch { throw new Error('Не удалось прочитать JSON. Выберите исходный result.json из Telegram Desktop.'); }
+    catch {
+      throw issue(['Не удалось прочитать JSON. Выберите исходный result.json из Telegram Desktop.',
+        'Couldn’t read the JSON. Choose the original result.json from Telegram Desktop.']);
+    }
     await augment(source, zip);
     return source;
   };

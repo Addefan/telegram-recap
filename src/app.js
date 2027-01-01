@@ -8,33 +8,62 @@
     if (cls) node.className = cls;
     return node;
   };
-  const n = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
-  const pct = (a,b) => b ? (100*a/b).toFixed(1).replace(/\.0$/, '').replace('.', ',')+'%' : '—';
+  const languages = JSON.parse($('#translations').textContent);
+  const initial = document.documentElement.lang;
+  const published = !!$('link[rel="canonical"]');
+  let words = languages[initial];
+  const english = () => document.documentElement.lang === 'en';
+  const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+  const n = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, english() ? ',' : '\u00a0');
+  const pct = (a,b) => b ? (100*a/b).toFixed(1).replace(/\.0$/, '').replace('.', english() ? '.' : ',')+'%' : '—';
   const sum = pair => pair[0]+pair[1];
   function plural(value, forms) {
+    if (english()) return forms[value === 1 ? 0 : 1];
     return forms[(value%100 >= 11 && value%100 <= 14) ? 2 : value%10 === 1 ? 0 : (value%10 >= 2 && value%10 <= 4 ? 1 : 2)];
   }
   const amount = (value, forms) => n(value)+' '+plural(value,forms);
-  const msg = ['сообщение','сообщения','сообщений'], days = ['день','дня','дней'];
-  const reply = ['ответ','ответа','ответов'];
-  const week = 'пн вт ср чт пт сб вс'.split(' ');
   const duration = v => {
     if (v == null) return '—';
-    if (v < 60) return v+' сек';
+    if (v < 60) return v+' '+words.seconds;
     const h = Math.floor(v/3600), m = Math.floor(v/60)%60;
-    return h ? h+' ч'+(m ? ' '+m+' мин' : '') : m+' мин'+(v%60 ? ' '+(v%60)+' с' : '');
+    const mins = m+' '+words.minutes;
+    return h ? h+' '+words.hours+(m ? ' '+mins : '') : mins+(v%60 ? ' '+(v%60)+' '+words.shortSeconds : '');
   };
-  const date = (d, year = false) => {
-    const formatted = window.TelegramRecapParser.formatDate(new Date(d));
-    return year ? formatted : formatted.replace(/ \d{4}$/, '');
-  };
+  const date = (d, year = false) => window.TelegramRecapParser.formatDate(new Date(d), year);
   function range(a,b,year = true) {
     const multi = new Date(a).getUTCFullYear() !== new Date(b).getUTCFullYear();
-    return (date(a,true) === date(b,true) ? '' : date(a,multi)+' — ')+date(b,year||multi);
+    return (date(a,true) === date(b,true) ? '' : date(a,multi)+(english() ? ' – ' : ' — '))+date(b,year||multi);
   }
 
   const entrance = $('#upload'), report = $('#report'), input = $('#file'), demo = $('#demo');
   const error = $('#uploadError'), notice = $('#feedback'), overlay = $('#drop'), help = $('#instructions');
+  // Only project-owned dictionary entries contain markup. All data from the
+  // chat is added separately as text, never interpreted as a translation.
+  function translate(root) {
+    all('[data-i18n]',root).forEach(node => {node.innerHTML = words[node.dataset.i18n];});
+    all('[data-label]',root).forEach(node => node.setAttribute('aria-label',words[node.dataset.label]));
+    all('[data-title]',root).forEach(node => {node.title = words[node.dataset.title];});
+    all('button.language',root).forEach(button => {
+      button.lang = english() ? 'ru' : 'en';
+      button.textContent = button.lang.toUpperCase();
+      button.title = english() ? 'Русский' : 'English';
+      button.setAttribute('aria-label',button.title);
+    });
+  }
+  function changeLanguage() {
+    const next = english() ? 'ru' : 'en';
+    if (published && /^https?:$/.test(location.protocol)) {
+      const url = new URL(next === 'en' ? 'en/' : '../',location.href);
+      if (new URLSearchParams(location.search).get('demo') === '1') url.search = '?demo=1';
+      history.replaceState(null, '', url);
+    }
+    document.documentElement.lang = next;
+    words = languages[next];
+    translate(entrance);
+    translate(help);
+    translate(overlay);
+    error.hidden = notice.hidden = true;
+  }
   const payload = $('#payload');
   let saved = payload.textContent;
   // Capture a pristine copy before any user-selected values ever enter the DOM.
@@ -43,7 +72,7 @@
   const privatePolicy = 'noindex,nofollow,nosnippet';
   function offlinePage() {
     const copy = document.documentElement.cloneNode(true);
-    all('link[rel="canonical"],meta[property^="og:"],meta[name^="twitter:"],meta[name="description"],script[type="application/ld+json"],.guide-link',copy)
+    all('link[rel="canonical"],link[rel="alternate"],meta[property^="og:"],meta[name^="twitter:"],meta[name="description"],script[type="application/ld+json"],.guide-link',copy)
       .forEach(node => node.remove());
     $('title',copy).textContent = 'Telegram Recap';
     $('meta[name="robots"]',copy).content = privatePolicy;
@@ -55,11 +84,20 @@
       delete icon.dataset.offline;
     }
     $('#help-open',copy).setAttribute('href','#instructions');
-    return '<!doctype html>\n'+copy.outerHTML;
+    const button = el('button',null,'language');
+    button.type = 'button';
+    $('.mast .language',copy).replaceWith(button);
+    return copy;
   }
   const skeleton = offlinePage();
   const pageTitle = document.title;
   let busy = false, hideNotice, dropTimeout, generation = 0;
+  const offlineSwitch = $('.mast button.language');
+  if (offlineSwitch) offlineSwitch.onclick = () => {
+    if (busy) return;
+    changeLanguage();
+    document.title = 'Telegram Recap · '+words.heading;
+  };
   function notify(message, persistent = false) {
     clearTimeout(hideNotice);
     notice.textContent = message;
@@ -67,8 +105,7 @@
     if (!persistent) hideNotice = setTimeout(() => {notice.hidden = true;}, 6000);
   }
   function showError(reason) {
-    const message = reason?.message && /[А-Яа-яЁё]/.test(reason.message)
-      ? reason.message : 'Не удалось прочитать файл. Выберите result.json из экспорта одного личного чата.';
+    const message = reason?.recap ? reason.message : words.readError;
     if (entrance.hidden) return notify(message);
     error.textContent = message;
     error.hidden = false;
@@ -76,12 +113,12 @@
   function loading(on) {
     busy = on;
     demo.disabled = input.disabled = on;
-    $('#pick span').textContent = on ? 'Считаю итоги…' : 'Загрузить экспорт';
+    $('#pick span').textContent = on ? words.loading : words.pick;
     $('#pick').setAttribute('aria-busy', String(on));
     if (on) {
       error.hidden = true;
       error.textContent = '';
-      if (entrance.hidden) notify('Считаю итоги…',true);
+      if (entrance.hidden) notify(words.loading,true);
     }
   }
   function cleanURL() {
@@ -99,7 +136,13 @@
     entrance.hidden = false;
     error.hidden = notice.hidden = true;
     input.value = '';
-    document.title = pageTitle;
+    // A public language change inside a report uses no network. On return
+    // load the matching static home page, including its canonical metadata.
+    if (published && initial !== document.documentElement.lang) {
+      location.replace('./');
+      return;
+    }
+    document.title = published ? pageTitle : 'Telegram Recap · '+words.heading;
     robots.content = homePolicy;
     window.scrollTo({top:0,behavior:'instant'});
     input.focus({preventScroll:true});
@@ -159,7 +202,7 @@
     endDrag();
     if (busy) return;
     const files = e.dataTransfer?.files;
-    if (files?.length !== 1) return showError(new Error('Перетащите один файл result.json или один ZIP с экспортом чата.'));
+    if (files?.length !== 1) return showError({recap:true, message:words.oneFile});
     load(files[0]);
   },true);
 
@@ -183,14 +226,18 @@
 
   function download(stats) {
     const safe = JSON.stringify(stats).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
-    const page = skeleton.replace(/(<script id="payload" type="application\/json">)null/, (_,open) => open+safe);
+    skeleton.lang = document.documentElement.lang;
+    translate(skeleton);
+    translate($('#report-template',skeleton).content);
+    $('noscript',skeleton).textContent = words.noScript;
+    const page = ('<!doctype html>\n'+skeleton.outerHTML).replace(/(<script id="payload" type="application\/json">)null/, (_,open) => open+safe);
     const link = el('a');
     link.download = 'Telegram Recap '+stats.year+'.html';
     link.href = URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));
     document.body.append(link);
     link.click();
     link.remove();
-    notify('В файле есть имена, статистика и доступные превью. Тексты сообщений в него не входят.');
+    notify(words.saved);
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
   }
   const choose = (parent, index) => all('button',parent).forEach((btn,i) => btn.setAttribute('aria-pressed',String(i===index)));
@@ -206,26 +253,50 @@
   function legend(s, values) {
     return values.map((v,i) => el('span',s.names[i]+' · '+n(v),'name '+(i?'v':'l')));
   }
+  function switchReport(s, source, sample, period) {
+    if (busy) return;
+    const selected = ['#speedtabs','#roletabs','#graphTabs','#bars','#stickers','#calendar'].map(id => {
+      const index = all(id+' button', report).findIndex(b => b.getAttribute('aria-pressed') === 'true');
+      return [id,index];
+    });
+    const paused = $('.reactions',report).classList.contains('paused');
+    changeLanguage();
+    if (sample) {
+      source = window.sampleChat();
+      s = summarize(source,period);
+    }
+    display(s,source,sample,period);
+    for (const [id,i] of selected) if (i >= 0) all(id+' button', report)[i]?.click();
+    if ($('.reactions',report).classList.contains('paused') !== paused) $('#rx-toggle',report).click();
+    $('#report .language').focus({preventScroll:true});
+  }
   function display(s, source, sample, period) {
     const root = document.importNode($('#report-template').content,true);
+    translate(root);
+    s.unnamed?.forEach((missing,i) => {if (missing) s.names[i] = words.participant+' '+(i+1);});
+    s.monthLabels = window.TelegramRecapParser.shortMonths;
+    for (const sticker of s.topStickers) {
+      if (sticker.label === 'Стикер' || sticker.label === 'Sticker') sticker.label = words.sticker;
+    }
     const q = key => $(key,root), put = (key,text) => {q(key).textContent = text;};
     const art = q('#heroimage');
     art.src = $('#mascots').src;
-    put('#brand-label',sample ? 'Telegram Recap · Демо' : 'Telegram Recap '+s.year);
+    put('#brand-label',sample ? 'Telegram Recap · '+words.sample : 'Telegram Recap '+s.year);
     put('.eyebrow',range(s.startDate,s.endDate));
     put('h1',s.names.join(' x '));
     if (s.names.join('').length > 19) q('h1').style.fontSize = 'clamp(28px,4vw,47px)';
-    if (s.year.includes('–')) put('#summary','Чат в цифрах');
+    if (s.year.includes('–')) put('#summary',words.summary);
     const count = window.RecapStories.count(s);
-    put('.action span',amount(count,['история','истории','историй']));
+    put('.action > span',amount(count,words.storyCount));
     all('.launch',root).forEach(btn => btn.onclick = () => window.RecapStories.open(s,art));
     q('#again').onclick = reset;
+    q('.language').onclick = () => switchReport(s,source,sample,period);
     q('#download').onclick = () => download(s);
     q('#download').hidden = !source;
     const year = q('#year');
     if (source && s.years.length > 1) {
       year.hidden = false;
-      year.add(new Option('За всё время','all'));
+      year.add(new Option(words.all,'all'));
       s.years.forEach(y => year.add(new Option(y,y)));
       year.value = period;
       year.onchange = () => {
@@ -236,7 +307,7 @@
     all('.name',root).forEach(name => { name.textContent = s.names[Number(name.classList.contains('v'))]; });
     all('.kpis strong',root).forEach((k,i) => {
       const value = [n(s.total), n(s.activeDays), duration(s.medianReply), n(s.photos)][i];
-      const unit = /^(\d+) (сек|мин|ч)$/.exec(value);
+      const unit = i === 2 && /^(\d+) (\S+)$/.exec(value);
       if (unit) k.append(unit[1]+' ',el('small',unit[2])); else k.textContent = value;
       k.classList.toggle('long',value.length>6);
     });
@@ -257,40 +328,40 @@
 
   function comparison(root,s) {
     const q = key => $(key,root), total = sum(s.replyCounts);
-    q('.compare .tag').textContent = amount(total,reply);
+    q('.compare .tag').textContent = amount(total,words.replyCount);
     all('.pair>div',root).forEach((box,i) => {
       $('b',box).textContent = duration(s.medians[i]);
-      $('p',box).textContent = amount(s.replyCounts[i],reply);
+      $('p',box).textContent = amount(s.replyCounts[i],words.replyCount);
     });
     if (total) {
       const pctValue = q('#pct'), text = q('#pcopy');
       const tracks = all('.rate>div',root);
-      tabs(q('#speedtabs'),['1 мин','5 мин','1 час'],2,i => {
+      tabs(q('#speedtabs'),words.speedTabs,2,i => {
         const values = s.speed[i];
         pctValue.textContent = pct(sum(values),total);
-        text.textContent = ['ответов за минуту','ответов за 5 минут','ответов за час'][i];
+        text.textContent = words.speedLabels[i];
         tracks.forEach((row,j) => {
           const base = s.replyCounts[j];
           $('i',row).style.width = (base ? values[j]*100/base : 0)+'%';
           $('b',row).textContent = pct(values[j],base);
-          $('b',row).title = n(values[j])+' из '+n(base);
+          $('b',row).title = fill(words.outOf,{count:n(values[j]),total:n(base)});
         });
       });
     } else {
       q('.speed').hidden = q('.rate').hidden = true;
-      q('.compare .note').textContent = 'В этом периоде не было ответов в пределах шести часов. Более длинные паузы разделяют разговоры.';
+      q('.compare .note').textContent = words.noReplies;
     }
     const l=q('#nL'),r=q('#nV'), donut=q('.donut'), num=q('#dnum'), unit=q('#dwhat'), info=q('#roleinfo');
-    tabs(q('#roletabs'),['В разговоре','За день','Все сообщения'],2,i => {
+    tabs(q('#roletabs'),words.roleTabs,2,i => {
       const pair = [s.firstStarts,s.firstByDay,s.counts][i], count = sum(pair);
       l.textContent = n(pair[0]); r.textContent = n(pair[1]);
       donut.style.setProperty('--part',(100*pair[0]/count)+'%');
       num.textContent = n(count);
       num.classList.toggle('long',count>=10000);
-      unit.textContent = plural(count,[['разговор','разговора','разговоров'],days,msg][i]);
+      unit.textContent = plural(count,[words.conversationCount,words.dayCount,words.messageCount][i]);
       info.textContent = [
-        'Новый разговор начинается после паузы дольше шести часов.',
-        'Здесь учитывается первое сообщение каждого дня.',
+        words.startNote,
+        words.dayNote,
         s.names.map((name,j) => name+' — '+pct(pair[j],count)).join(', ')+'.'
       ][i];
     });
@@ -299,15 +370,14 @@
   function activity(root,s) {
     const bars = $('#bars',root), read = $('#barread',root), info = $('#barinfo',root);
     $('.legend',root).replaceChildren(...legend(s,s.counts));
-    const months = 'Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь'.split(' ');
-    const weekdays = 'Понедельник Вторник Среда Четверг Пятница Суббота Воскресенье'.split(' ');
+    const {months, weekdays, shortWeek:week, messageCount:msg} = words;
     const hours = Array.from({length:24},(_,i) => String(i).padStart(2,'0'));
-    const times = hours.map(h => h+':00–'+h+':59');
+    const times = hours.map((h,i) => english() ? (i%12||12)+':00–'+(i%12||12)+':59 '+(i<12?'AM':'PM') : h+':00–'+h+':59');
     const withHours = s.hours.some(sum);
-    const groups = withHours ? ['Месяцы','Дни недели','Часы'] : ['Месяцы','Дни недели'];
+    const groups = words.graphTabs.slice(0,withHours ? 3 : 2);
     tabs($('#graphTabs',root),groups,0,t => {
       const pairs = [s.months,s.week,s.hours][t];
-      const labels = [s.monthLabels,week,hours.map((h,i) => i%3 ? '' : h)][t];
+      const labels = [s.monthLabels,week,hours.map((h,i) => i%3 ? '' : english() ? (i%12||12)+(i<12?'a':'p') : h)][t];
       const titles = [months,weekdays,times][t], max = Math.max(...pairs.map(sum));
       bars.replaceChildren();
       pairs.forEach((v,i) => {
@@ -330,9 +400,9 @@
       });
       bars.children[pairs.map(sum).indexOf(max)].click();
       info.textContent = [
-        'Самый активный день — '+date(s.peakDay,true)+'. За день вы отправили '+amount(s.peakTotal,msg)+'.',
-        'Здесь собраны все сообщения за каждый день недели.',
-        'Часы указаны по времени из экспорта Telegram.'
+        fill(words.peakNote,{date:date(s.peakDay,true),count:amount(s.peakTotal,msg)}),
+        words.weekNote,
+        words.hourNote
       ][t];
     });
 
@@ -340,13 +410,13 @@
     const title = $('.streak h3',root), description = $('.streak p',root);
     const cal = $('#calendar',root), caption = $('#dayread',root);
     if (streak.length < 2) {
-      title.textContent = 'Самый активный день';
+      title.textContent = words.peakDay;
       description.textContent = date(s.peakDay,true)+' · '+amount(s.peakTotal,msg);
       caption.append(...legend(s,s.peakCounts));
       cal.hidden = true;
       return;
     }
-    title.textContent = amount(streak.length,days)+' подряд';
+    title.textContent = fill(words.streak,{count:amount(streak.length,words.dayCount)});
     description.textContent = range(first.date,last.date,false)+' · '+amount(streak.total,msg);
     week.forEach(label => cal.append(el('span',label)));
     const offset = (new Date(first.date).getUTCDay()+6)%7;
@@ -379,14 +449,14 @@
     if (!s.stickers || !s.voices) (s.stickers ? stickers : voice).classList.add('full');
     if (s.stickers) {
       const list = $('#stickers',root), details = $('#stickerread',root);
-      $('.tag',stickers).textContent = amount(s.stickers,['отправка','отправки','отправок']);
+      $('.tag',stickers).textContent = amount(s.stickers,words.stickerCount);
       const emoji = s.stickerMode === 'emoji';
-      if (emoji) $('h3',stickers).textContent = 'Стикеры по эмодзи';
+      if (emoji) $('h3',stickers).textContent = words.byEmoji;
       s.topStickers.forEach((sticker,i) => {
         const button = el('button'), tile = el('span',null,'tile');
-        const plain = sticker.label === 'Стикер';
+        const plain = sticker.label === words.sticker;
         const fallback = () => {
-          tile.textContent = plain ? '№ '+(i+1) : sticker.label;
+          tile.textContent = plain ? words.number+(i+1) : sticker.label;
           tile.classList.toggle('plain',plain);
         };
         if (sticker.preview) {
@@ -397,7 +467,7 @@
           tile.append(img);
         } else fallback();
         button.append(tile,el('b',n(sticker.count)));
-        button.setAttribute('aria-label',sticker.label+' · '+amount(sticker.count,['раз','раза','раз']));
+        button.setAttribute('aria-label',sticker.label+' · '+amount(sticker.count,words.useCount));
         button.onclick = () => {
           choose(list,i);
           details.replaceChildren(...legend(s,sticker.counts));
@@ -407,15 +477,15 @@
       if (list.firstChild) list.firstChild.click();
       else list.hidden = details.hidden = true;
       $('.note',stickers).textContent = !list.firstChild
-        ? 'Для рейтинга нужен ZIP с файлами стикеров.'
-        : emoji ? 'В JSON разные стикеры могут иметь один эмодзи. Чтобы сравнить сами стикеры, откройте ZIP с файлами.'
-        : 'Разных стикеров в чате — '+n(s.uniqueStickers)+'.';
-      if (s.unrankedStickers && list.firstChild) $('.note',stickers).append(' Без метки — '+n(s.unrankedStickers)+'.');
+        ? words.noStickers
+        : emoji ? words.emojiNote
+        : fill(words.distinct,{count:n(s.uniqueStickers)});
+      if (s.unrankedStickers && list.firstChild) $('.note',stickers).append(' '+fill(words.unlabeled,{count:n(s.unrankedStickers)}));
     }
     if (s.voices) {
-      $('h3',voice).textContent = 'Голосовые';
+      $('h3',voice).textContent = words.voice;
       $('.voicebig',voice).textContent = s.knownVoice ? duration(s.voiceSeconds) : n(s.voices);
-      $('p',voice).textContent = s.names.map((name,i) => name+' — '+amount(s.media[2][i],['запись','записи','записей'])).join(', ')+'.';
+      $('p',voice).textContent = s.names.map((name,i) => name+' — '+amount(s.media[2][i],words.voiceCount)).join(', ')+'.';
       const bars = $('#wave',root);
       bars.hidden = !s.knownVoice;
       s.voiceBars.forEach(v => {
@@ -425,8 +495,8 @@
         bars.append(bar);
       });
       $('.note',voice).textContent = s.knownVoice ?
-        'Самое длинное голосовое — '+duration(s.longestVoice)+'.'+(s.voices>s.knownVoice ? ' Длительность известна для '+n(s.knownVoice)+' из '+n(s.voices)+'.' : '') :
-        'В экспорте нет длительности записей.';
+        fill(words.longest,{time:duration(s.longestVoice)})+(s.voices>s.knownVoice ?
+          ' '+fill(words.known,{count:n(s.knownVoice),total:n(s.voices)}) : '') : words.noDuration;
     }
     if (s.reactionTotal) showReactions(reactions,s);
     all('.media tbody tr',root).forEach((row,i) => {
@@ -441,26 +511,26 @@
   function showReactions(panel,s) {
     const toggle = $('#rx-toggle',panel), list = $('.rx-ranks',panel);
     const missing = s.reactionTotal-sum(s.reactionCounts);
-    $('.note',panel).textContent = amount(s.reactionTotal,['реакция','реакции','реакций'])+
-      (missing ? ' · без указания автора — '+n(missing) : '');
+    $('.note',panel).textContent = amount(s.reactionTotal,words.reactionCount)+
+      (missing ? ' · '+words.unknown+' — '+n(missing) : '');
     if (s.reactionTotal === missing) {list.hidden=true;return;}
     s.ranks.forEach((rank,i) => {
       const person = el('section',null,'rx-person'), items = el('ul',null,'rx-list');
       person.append(el('h4',s.names[i]+' · '+n(s.reactionCounts[i]),'name '+(i?'v':'l')));
-      if (!rank.length) person.append(el('p','Нет реакций с этим автором.','note'));
+      if (!rank.length) person.append(el('p',words.none,'note'));
       else person.append(items);
       list.append(person);
       rank.forEach((item,j) => {
         const li = el('li',null,'reaction');
         const glyph = el('span',null,'rx-glyph');
-        const placeholder = () => glyph.replaceChildren(el('span','Своя №'+(j+1),'custom'));
+        const placeholder = () => glyph.replaceChildren(el('span',words.custom+(j+1),'custom'));
         if (item.preview) {
           const isVideo = item.preview.startsWith('data:video/');
           const media = el(isVideo ? 'video' : 'img');
           if (isVideo) {
             media.autoplay = media.playsInline = media.muted = media.loop = true;
             media.setAttribute('muted','');
-          } else media.alt = 'Реакция '+(j+1);
+          } else media.alt = words.reaction+' '+(j+1);
           media.onerror = placeholder;
           media.src = item.preview;
           glyph.append(media);
@@ -478,13 +548,13 @@
       });
     });
     if (s.ranks.some(rank => rank.some(v => v.key && !v.preview))) {
-      $('.note',panel).append('. Для показа собственных эмодзи нужен ZIP с их файлами.');
+      $('.note',panel).append('. '+words.zipNote);
     }
     toggle.hidden = !$('.rx-glyph[data-emoji],video',panel);
     function pause(value) {
       panel.classList.toggle('paused',value);
       if (panel.isConnected) window.RecapReactions.sync();
-      toggle.setAttribute('aria-label',value?'Включить анимацию реакций':'Приостановить анимацию реакций');
+      toggle.setAttribute('aria-label',value?words.resume:words.pause);
       toggle.innerHTML = '<svg class="ic"><use href="#'+(value?'play':'pause')+'"/></svg>';
       all('video',panel).forEach(video => {
         video.autoplay = !value;

@@ -1,0 +1,21 @@
+{
+  "guideHeading": "How to export a Telegram chat",
+  "guideInstructions": "Chat export instructions",
+  "guideOpen": "Open Telegram Recap",
+  "guideFaq": "Frequently asked questions",
+  "guideFormat": "Should I choose JSON or ZIP?",
+  "guideFormatAnswer": "For message counts, reply times, active days and reactions, all you need is <b>result.json</b>. Telegram Recap includes the standard reaction animations. To see your custom emoji and sticker previews, open a ZIP with the media files. Without the files, different stickers with the same emoji may be grouped together.",
+  "guideErrors": "Why won’t my file open?",
+  "guideErrorsAnswer": "Check that you exported a single private chat and that both people sent messages during the selected period. Groups, channels, full account exports and HTML files aren’t supported. If <b>result.json</b> is larger than 64 MiB after you unzip it, export a shorter period.",
+  "guideYears": "How do I view a different year?",
+  "guideYearsAnswer": "If your export covers several years, a menu at the top of your recap lets you choose a single calendar year or view the entire chat history in the file.",
+  "guideReply": "How is reply time calculated?",
+  "guideReplyAnswer": "Telegram Recap measures the time from one person’s last message to the other person’s first reply. If someone messages you at 12:00 and again at 12:03, and you reply at 12:04, your reply time is one minute. A gap of more than six hours starts a new conversation and doesn’t count toward reply time.",
+  "guideMedian": "The recap shows the median reply time. For example, if you replied in 10 seconds, 40 seconds and 5 minutes, the median is 40 seconds.",
+  "guidePrivacy": "Who can see my chat?",
+  "guidePrivacyAnswer": "Your browser processes the archive on your device. Telegram Recap never sends your messages or media to a server. Your report has no public link. Click the logo or select <b>Another chat</b> to go back to the file picker.",
+  "guideShare": "How do I share my recap?",
+  "guideShareAnswer": "In stories, select <b>PNG</b> to save the current card. Choose <b>Download recap</b> to save an interactive HTML report that works offline. It includes both names, statistics and available previews. Review it before sharing.",
+  "guideBack": "Back to Telegram Recap",
+  "guideSource": "Source code"
+}

@@ -6,14 +6,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
-const page = read('dist/index.html');
 const site = 'https://telegram.addefan.ru/';
+const editions = [
+  {lang: 'en', dir: 'en/', doc: 'README.md', music: 'Add music'},
+  {lang: 'ru', dir: '', doc: 'README.ru.md', music: 'Своя музыка'}
+];
 
-test('only the allowlisted public files can be deployed', () => {
+test('only the two standalone apps and shared assets appear in dist', () => {
   assert.deepEqual(fs.readdirSync(path.join(root, 'dist')).sort(),
-    ['favicon.png', 'hero.png', 'index.html']);
+    ['en', 'favicon.png', 'hero.png', 'index.html']);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'dist/en')), ['index.html']);
+});
+
+for (const {lang, dir} of editions) {
+  test(`the ${lang} app is self-contained and private`, () => checkOfflineApp(lang, read('dist/'+dir+'index.html')));
+}
+
+function checkOfflineApp(lang, page) {
+  assert.ok(page.includes(`<html lang="${lang}"`));
   assert.ok(page.includes('name="robots" content="noindex,nofollow"'));
-  assert.doesNotMatch(page, /<script[^>]+ src=|<link rel="canonical"/);
+  assert.ok(!/<script[^>]+ src=|<link rel="(?:canonical|alternate)"|href="https?:/.test(page));
   assert.ok(page.includes('<script id="payload" type="application/json">null</script>'));
   assert.ok(page.includes('<div id="report" class="shell" data-nosnippet hidden></div>'));
   assert.ok(page.includes("connect-src 'none'"));
@@ -34,15 +46,26 @@ test('only the allowlisted public files can be deployed', () => {
   const expected = new Set(publicAssets.map(file => fs.readFileSync(path.join(root,'assets',file)).toString('base64')));
   assert.equal(assets.length, expected.size);
   for (const [, data] of assets) assert.ok(expected.delete(data));
-});
+}
 
-test('both language guides link to the public site, demo and export instructions', () => {
-  for (const doc of ['README.md', 'README.ru.md']) {
+test('each README uses the matching language for page links and controls', () => {
+  for (const {lang, dir, doc, music} of editions) {
     const source = read(doc);
-    for (const suffix of ['', '?demo=1','guide/']) {
-      assert.ok(source.includes(site + suffix + ')'));
+    const labels = JSON.parse(read('src/locales/'+lang+'.json'));
+    const links = [...source.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
+    const publicLinks = links.filter(link => link.startsWith(site));
+    const expected = ['', '?demo=1', 'guide/'].map(suffix => site + dir + suffix);
+    assert.deepEqual(new Set(publicLinks), new Set(expected), doc);
+    assert.ok(source.includes(`[${labels.demo}](${site}${dir}?demo=1)`), doc);
+    assert.ok(source.includes(`[${labels.help}](${site}${dir}guide/)`), doc);
+    assert.ok(links.includes('assets/social/recap-'+lang+'.png'), doc);
+    for (const button of [labels.pick, labels.all, labels.watch, labels.save, labels.again, music]) {
+      const label = lang === 'ru' ? '«'+button+'»' : button;
+      assert.ok(source.includes('**'+label+'**'), doc+' should mention '+button);
     }
-    for (const [,file] of source.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
+    for (const button of ['EN','RU','PNG']) assert.ok(source.includes('**'+button+'**'), doc);
+    for (const {dir: offlineDir} of editions) assert.ok(source.includes('dist/'+offlineDir+'index.html'), doc);
+    for (const file of links.filter(link => !/^https?:/.test(link))) {
       assert.ok(fs.existsSync(path.join(root, file)), file);
     }
   }

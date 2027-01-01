@@ -1,10 +1,10 @@
-// Optional artwork build. Run with @napi-rs/canvas 1.2.1 to regenerate the checked-in card.
+// Run node tools/social.cjs [ru|en] with @napi-rs/canvas 1.2.1 to regenerate the checked-in cards.
 const { createCanvas, GlobalFonts, loadImage, Path2D } = require('@napi-rs/canvas');
 const { readFileSync, writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const path = name => resolve(__dirname, '..', name);
 
-async function render() {
+async function render(lang) {
   const canvas = createCanvas(1200,630), ctx = canvas.getContext('2d');
   for (const font of ['Onest','Unbounded']) GlobalFonts.registerFromPath(path('assets/fonts/'+font+'.woff2'),font);
   const ink = '#19142b', pink = '#ff91ce', lime = '#c1fa53', cream = '#fff9ed';
@@ -37,8 +37,13 @@ async function render() {
     ctx.fillText(value,x,y,width);
   }
   text('Telegram Recap',136,109,'600 40px Onest',-1.6,420);
-  text('Итоги',64,295,'600 91px Unbounded',-4.9,520);
-  text('переписки',64,388,'600 84px Unbounded',-4.6,530);
+  if (lang === 'en') {
+    text('Your year',64,291,'600 88px Unbounded',-3.2,520);
+    text('in chat',64,388,'600 88px Unbounded',-3.2,520);
+  } else {
+    text('Итоги',64,295,'600 91px Unbounded',-4.9,520);
+    text('переписки',64,388,'600 84px Unbounded',-4.6,530);
+  }
   const url = new Path2D();
   url.roundRect(65,492,371,66,33);
   ctx.fill(url);
@@ -47,7 +52,12 @@ async function render() {
   ctx.lineWidth = 3.3;
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.stroke(new Path2D('M382 535L402 515M384 515H402V533'));
-  writeFileSync(path('assets/social/recap-ru.png'),canvas.toBuffer('image/png'));
+  writeFileSync(path('assets/social/recap-'+lang+'.png'),canvas.toBuffer('image/png'));
 }
 
-render().catch(err => { console.error(err); process.exitCode = 1; });
+async function main() {
+  const lang = process.argv[2];
+  if (lang && !['ru','en'].includes(lang)) throw new Error('Expected ru or en');
+  for (const locale of lang ? [lang] : ['ru','en']) await render(locale);
+}
+main().catch(err => { console.error(err); process.exitCode = 1; });
