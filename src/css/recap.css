@@ -378,7 +378,7 @@ p,
     justify-content: center;
   }
 
-  .action span {
+  .action > span {
     display: none;
   }
 

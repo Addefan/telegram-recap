@@ -71,6 +71,10 @@
   margin-top: 22px;
 }
 
+.voice p:not(.note) {
+  overflow-wrap: anywhere;
+}
+
 #wave {
   display: flex;
   align-items: center;
