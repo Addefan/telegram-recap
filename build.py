@@ -55,6 +55,7 @@ def scripts():
 
 def build():
     values = {
+        'LICENSE': (HERE/'LICENSE').read_text(encoding='utf-8'),
         'CSS': '\n'.join(styles()), 'SCRIPTS': '\n'.join(scripts()),
         'HERO': data(ASSETS/'art/hero.png'), 'ICON': data(ASSETS/'art/icon-64.png'), 'TOUCH': data(ASSETS/'art/icon-180.png'),
         **{name.upper(): (SRC/f'{name}.html').read_text(encoding='utf-8') for name in ['logo', 'symbols', 'report']},

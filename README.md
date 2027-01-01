@@ -48,6 +48,12 @@ node --test tests/*.test.cjs
 
 Open `dist/index.html` in your browser to use the app offline. Keep private exports and saved reports outside the repository. GitHub Actions publishes the site to GitHub Pages on pushes to `main`.
 
-## Fonts and emoji
+## License
 
-[Onest](assets/fonts/Onest.license) and [Unbounded](assets/fonts/Unbounded.license) use the SIL Open Font License 1.1. See [animated emoji sources](assets/reactions/README.md) for the bundled Telegram reactions.
+The original Telegram Recap code and documentation are licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). You can use the project commercially and make private changes.
+
+If you distribute a modified version, keep the copyright and license notices, describe and date your changes, and provide the corresponding source under AGPLv3. If people use your modified version over a network, give them a prominent link to download its source code free of charge.
+
+### Third-party assets
+
+Third-party assets retain their own terms. [Onest](assets/fonts/Onest.license) and [Unbounded](assets/fonts/Unbounded.license) use the SIL Open Font License 1.1. See [animated emoji sources](assets/reactions/README.md) for the bundled Telegram reactions.
