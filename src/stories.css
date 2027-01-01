@@ -2,6 +2,7 @@
 #viewer{margin:auto;position:fixed;inset:0;max-width:100vw;max-height:100vh;max-height:100dvh;height:100vh;height:100dvh;color:#19142b}
 #viewer #frame{width:min(100vw,54.2vh);width:min(100vw,54.2dvh);background:#ff90cd}
 #viewer #card{touch-action:none}
+#viewer #frame>video{position:absolute;inset:0;width:1px;height:1px;opacity:0;pointer-events:none}
 #viewer #sound{min-width:0;max-width:55%;font-family:Onest,sans-serif}
 #viewer #track{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:3.55cqw;font-weight:580}
 #viewer .vtop>div{flex:none}

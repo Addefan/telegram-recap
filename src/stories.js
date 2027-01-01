@@ -354,6 +354,7 @@
   const get = id => viewer.querySelector('#' + id);
   const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const duration = 9500;
+  const musicFormats = '.mp3,.m4a,.aac,.flac,.wav,.ogg,.oga,.opus,.weba,.aif,.aiff,.caf,.m4b';
 
   function buttonLabel(button, title, label = title) {
     button.title = title;
@@ -393,6 +394,11 @@
   }
   function chooseAudio(file) {
     if (!state || !file) return;
+    const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+    if (!musicFormats.split(',').includes(extension) || /^(video|image)\//i.test(file.type)) {
+      audioLabel(phrase('Выберите аудиофайл','Choose an audio file'));
+      return;
+    }
     releaseAudio();
     player.src = URL.createObjectURL(file);
     player.muted = false;
@@ -405,11 +411,35 @@
     },40);
   }
 
-  // Standard reactions get their own high-resolution clock. Custom images
-  // and video previews are snapshots, so they also work in exported PNGs.
+  // Give the story its own player. The report may be paused or off screen.
+  // The decoder loops at the WebM's native rate, including very short clips.
+  function loadVideo(session, i, source, capture) {
+    const video = document.createElement('video');
+    video.muted = video.defaultMuted = video.loop = video.playsInline = true;
+    video.preload = 'auto';
+    video.setAttribute('aria-hidden','true');
+    video.onloadeddata = () => capture(video);
+    get('frame').prepend(video);
+    session.videos[i] = video;
+    video.src = source.src;
+  }
+  function syncVideos() {
+    const active = state.pages[state.index] === 'reaction';
+    const play = active && state.playing && !state.point && !document.hidden && !reduce();
+    state.videos.forEach(video => {
+      if (play) {
+        if (video.paused) video.play()?.catch(() => { /* Keep the last decoded frame. */ });
+      } else {
+        video.pause();
+        if (!active && video.currentTime) video.currentTime = 0;
+      }
+    });
+  }
+
   function loadFaces(session) {
     session.faces = [];
     session.clips = [];
+    session.videos = [];
     document.querySelectorAll('#report .rx-person').forEach((person,i) => {
       const box = person.querySelector('.reaction .rx-glyph');
       if (!box) return;
@@ -424,20 +454,24 @@
       }
       const media = box.querySelector('img,video');
       if (!media) return;
-      const render = () => {
+      // Keep a poster for paused slides, unsupported playback and PNG export.
+      const capture = source => {
         if (state !== session) return;
         const still = document.createElement('canvas');
-        still.width = still.height = 192;
+        still.width = still.height = 256;
         const ctx = still.getContext('2d');
         try {
-          ctx.drawImage(media,0,0,192,192);
+          ctx.drawImage(source,0,0,256,256);
           ctx.getImageData(0,0,1,1);
         } catch {return;}
         session.faces[i] = still;
         if (session.pages[session.index] === 'reaction') draw();
       };
-      if (media.naturalWidth || media.readyState >= 2) render();
-      else media.addEventListener(media.tagName === 'VIDEO' ? 'loadeddata' : 'load',render,{once:true});
+      if (media.tagName === 'VIDEO') {
+        if (media.readyState >= 2) capture(media);
+        loadVideo(session,i,media,capture);
+      } else if (media.naturalWidth) capture(media);
+      else media.addEventListener('load',() => capture(media),{once:true});
     });
   }
   function draw() {
@@ -447,17 +481,23 @@
   }
   function animateFaces(elapsed) {
     const ctx = canvas.getContext('2d');
-    state.clips.forEach((clip,i) => {
-      if (!clip.frame(elapsed)) return;
+    function render(source,i) {
       ctx.save();
       faceTransform(ctx,i);
-      paintFace(ctx,i,clip.canvas);
+      paintFace(ctx,i,source);
       ctx.restore();
+    }
+    state.clips.forEach((clip,i) => {
+      if (clip.frame(elapsed)) render(clip.canvas,i);
+    });
+    state.videos.forEach((video,i) => {
+      if (video.readyState >= 2 && !video.seeking && !video.paused) render(video,i);
     });
   }
   function show(n) {
     state.index = n;
     state.elapsed = 0;
+    syncVideos();
     if (state.pages[n] === 'reaction') state.clips.forEach(clip => clip.frame(0));
     state.stamp = performance.now();
     const length = state.pages.length;
@@ -478,7 +518,7 @@
     if (state.elapsed >= duration) {
       if (state.index === state.pages.length - 1) return setPlaying(false);
       show(state.index + 1);
-    } else if (state.pages[state.index] === 'reaction' && !reduce()) {
+    } else if (state.pages[state.index] === 'reaction' && !state.point && !document.hidden && !reduce()) {
       animateFaces(state.elapsed);
     }
     raf = requestAnimationFrame(tick);
@@ -489,6 +529,7 @@
     state.playing = value;
     action('playbtn', value ? 'pause' : 'play', value ? phrase('Пауза','Pause') : phrase('Продолжить','Resume'));
     syncAudio();
+    syncVideos();
     if (value) raf = requestAnimationFrame(tick);
   }
   function toggle() {
@@ -501,12 +542,20 @@
     state.point = null;
     state.stamp = performance.now();
     syncAudio();
+    syncVideos();
   }
   function tidy() {
     cancelAnimationFrame(raf);
     clearTimeout(hold);
     releaseAudio();
     state.clips.forEach(clip => clip.destroy());
+    state.videos.forEach(video => {
+      video.onloadeddata = null;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+    });
     window.RecapReactions.sync();
     state = null;
     canvas.width = canvas.height = 1;
@@ -523,7 +572,7 @@
     viewer.id = 'viewer';
     viewer.innerHTML = `
       <audio id="music" hidden preload="none" loop playsinline></audio>
-      <input id="local-music" hidden type="file" accept="audio/*,.flac,.m4a,.mp3,.ogg,.wav">
+      <input id="local-music" hidden type="file" accept="${musicFormats}">
       <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
         <symbol id="recap-note" viewBox="0 0 24 24"><path d="M9 17V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="18" cy="15.5" rx="3" ry="2.6"/></symbol>
       </defs></svg>
@@ -594,6 +643,7 @@
       if (e.isPrimary === false || e.button !== 0 || !state) return;
       canvas.setPointerCapture?.(e.pointerId);
       const point = state.point = {x:e.clientX, y:e.clientY, long:false};
+      syncVideos();
       hold = setTimeout(() => { point.long = true; syncAudio(); },300);
     };
     canvas.onpointerup = e => {
