@@ -49,6 +49,10 @@ def scripts(bank, web=None):
     embedded = bank if web is None else {}
     yield f'<script id="emoji-bank" type="application/json">{json.dumps(embedded, ensure_ascii=False)}</script>'
     if web is not None:
+        # Language changes reuse the same metadata as direct visits to / and /en/.
+        pages = {lang: seo.page_data(lang=lang) for lang in seo.HOMES}
+        page_json = json.dumps(pages, ensure_ascii=False).replace('<', r'\u003c')
+        yield f'<script id="page-data" type="application/json">{page_json}</script>'
         # Fixed same-origin files, independent of the chat. Each stays under 2 MB.
         items = list(bank.items())
         for part in range(2):
@@ -122,7 +126,7 @@ def build():
                 'HELP': 'guide/' if public else '#instructions',
                 'GUIDELINK': '<a class="guide-link" href="guide/" data-i18n="readMore"></a>' if public else '',
                 'SCRIPTS': bundle.replace('@@PREFIX@@', prefix),
-                'ICON': prefix + 'favicon.png' if public else icon,
+                'ICON': '/favicon.png' if public else icon,
                 'BACKUP': f' data-offline="{icon}"' if public else '',
             }, words[lang])
             assert page.count('<template ') == page.count('</template>') == 1

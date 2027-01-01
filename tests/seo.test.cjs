@@ -38,7 +38,7 @@ test('only public assets ship to Pages and each HTML or script is smaller than 2
 
 test('static HTML has coherent canonical URLs, social cards and schema.org data', () => {
   const icon = fs.readFileSync(join(dir,'favicon.png')).toString('base64');
-  assert.ok(home.includes('href="favicon.png" data-offline="data:image/png;base64,'+icon+'"'));
+  assert.ok(home.includes('href="/favicon.png" data-offline="data:image/png;base64,'+icon+'"'));
   assert.ok(home.includes("img-src data: blob: 'self'"));
   assert.ok(read('guide/index.html').includes('href="../favicon.png"'));
   assert.ok(fs.readFileSync(join(root,'dist/index.html'),'utf8').includes('href="data:image/png;base64,'+icon+'"'));
@@ -119,6 +119,24 @@ test('home and guide switch to their exact counterparts and have localized stati
       assert.ok(body.includes(en ? 'Watch stories' : 'Смотреть сторис'));
       assert.ok(body.includes('id="help-open" href="guide/"'));
     }
+  }
+});
+
+test('switching in place has both static home pages’ metadata without fetching another page', () => {
+  for (const dir of ['', 'en/']) {
+    const data = JSON.parse(read(dir+'index.html').match(/<script id="page-data" type="application\/json">(.*?)<\/script>/)[1]);
+    for (const [lang, path] of [['ru',''], ['en','en/']]) {
+      const head = read(path+'index.html').split('</head>')[0];
+      const {title,url,tags,schema} = data[lang];
+      assert.equal(title, head.match(/<title>(.+?)<\/title>/)[1]);
+      assert.equal(url, head.match(/<link rel="canonical" href="([^"]+)"/)[1]);
+      assert.deepEqual(schema, JSON.parse(head.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]));
+      for (const [name,value] of Object.entries(tags)) {
+        assert.ok(head.includes('"'+name+'" content="'+value+'"'),name);
+      }
+    }
+    const offline = fs.readFileSync(join(root,'dist',dir,'index.html'),'utf8');
+    assert.ok(!offline.includes('<script id="page-data"'));
   }
 });
 

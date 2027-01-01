@@ -9,9 +9,11 @@
     return node;
   };
   const languages = JSON.parse($('#translations').textContent);
-  const initial = document.documentElement.lang;
-  const published = !!$('link[rel="canonical"]');
-  let words = languages[initial];
+  const pageData = $('#page-data');
+  const pages = pageData && JSON.parse(pageData.textContent);
+  pageData?.remove(); // Keep public metadata out of the offline report snapshot.
+  let words = languages[document.documentElement.lang];
+  const homeTitle = () => pages?.[document.documentElement.lang].title ?? 'Telegram Recap · '+words.heading;
   const english = () => document.documentElement.lang === 'en';
   const fill = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (_, key) => values[key]);
   const n = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, english() ? ',' : '\u00a0');
@@ -37,28 +39,45 @@
 
   const entrance = $('#upload'), report = $('#report'), input = $('#file'), demo = $('#demo');
   const error = $('#uploadError'), notice = $('#feedback'), overlay = $('#drop'), help = $('#instructions');
+  const languageSwitch = $('.mast .language');
   // Only project-owned dictionary entries contain markup. All data from the
   // chat is added separately as text, never interpreted as a translation.
   function translate(root) {
     all('[data-i18n]',root).forEach(node => {node.innerHTML = words[node.dataset.i18n];});
     all('[data-label]',root).forEach(node => node.setAttribute('aria-label',words[node.dataset.label]));
     all('[data-title]',root).forEach(node => {node.title = words[node.dataset.title];});
-    all('button.language',root).forEach(button => {
-      button.lang = english() ? 'ru' : 'en';
-      button.textContent = button.lang.toUpperCase();
-      button.title = english() ? 'Русский' : 'English';
-      button.setAttribute('aria-label',button.title);
+    all('.language',root).forEach(control => {
+      control.lang = english() ? 'ru' : 'en';
+      control.textContent = control.lang.toUpperCase();
+      control.title = english() ? 'Русский' : 'English';
+      control.setAttribute('aria-label',control.title);
+      if (control.matches('a')) {
+        control.hreflang = control.lang;
+        control.setAttribute('href',english() ? '../' : 'en/');
+      }
     });
   }
+  function updateMetadata(page) {
+    $('link[rel="canonical"]').href = page.url;
+    $('script[type="application/ld+json"]').textContent = JSON.stringify(page.schema);
+    // The report keeps its private robots policy until the user returns home.
+    for (const [name, value] of Object.entries(page.tags)) {
+      if (name === 'robots') continue;
+      const attr = name.startsWith('og:') ? 'property' : 'name';
+      $('meta['+attr+'="'+name+'"]').content = value;
+    }
+  }
   function changeLanguage() {
-    const next = english() ? 'ru' : 'en';
-    if (published && /^https?:$/.test(location.protocol)) {
-      const url = new URL(next === 'en' ? 'en/' : '../',location.href);
+    const next = languageSwitch.lang;
+    if (pages && /^https?:$/.test(location.protocol)) {
+      const url = new URL(languageSwitch.href);
       if (new URLSearchParams(location.search).get('demo') === '1') url.search = '?demo=1';
       history.replaceState(null, '', url);
     }
     document.documentElement.lang = next;
     words = languages[next];
+    if (pages) updateMetadata(pages[next]);
+    if (report.hidden) document.title = homeTitle();
     translate(entrance);
     translate(help);
     translate(overlay);
@@ -90,14 +109,7 @@
     return copy;
   }
   const skeleton = offlinePage();
-  const pageTitle = document.title;
   let busy = false, hideNotice, dropTimeout, generation = 0;
-  const offlineSwitch = $('.mast button.language');
-  if (offlineSwitch) offlineSwitch.onclick = () => {
-    if (busy) return;
-    changeLanguage();
-    document.title = 'Telegram Recap · '+words.heading;
-  };
   function notify(message, persistent = false) {
     clearTimeout(hideNotice);
     notice.textContent = message;
@@ -136,13 +148,7 @@
     entrance.hidden = false;
     error.hidden = notice.hidden = true;
     input.value = '';
-    // A public language change inside a report uses no network. On return
-    // load the matching static home page, including its canonical metadata.
-    if (published && initial !== document.documentElement.lang) {
-      location.replace('./');
-      return;
-    }
-    document.title = published ? pageTitle : 'Telegram Recap · '+words.heading;
+    document.title = homeTitle();
     robots.content = homePolicy;
     window.scrollTo({top:0,behavior:'instant'});
     input.focus({preventScroll:true});
@@ -170,6 +176,11 @@
   });
   demo.onclick = () => load(null,true);
   const plainClick = e => !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+  languageSwitch.onclick = e => {
+    if (!plainClick(e)) return;
+    e.preventDefault();
+    if (!busy) changeLanguage();
+  };
   document.addEventListener('click', e => {
     if (!plainClick(e) || !e.target.closest('a.brand')) return;
     e.preventDefault();

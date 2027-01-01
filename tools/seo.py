@@ -40,7 +40,7 @@ def alternates(urls):
     return {**urls, 'x-default': urls['ru']}
 
 
-def metadata(guide=False, lang='ru'):
+def page_data(guide=False, lang='ru'):
     copy = COPY[lang]
     urls = GUIDES if guide else HOMES
     url = urls[lang]
@@ -72,13 +72,19 @@ def metadata(guide=False, lang='ru'):
         'twitter:card': 'summary_large_image', 'twitter:title': title,
         'twitter:description': description, 'twitter:image': image, 'twitter:image:alt': copy['alt']
     }
-    lines = [f'<title>{escape(title)}</title>', f'<link rel="canonical" href="{url}">']
+    return {'title': title, 'url': url, 'tags': tags, 'schema': schema}
+
+
+def metadata(guide=False, lang='ru'):
+    data = page_data(guide, lang)
+    urls = GUIDES if guide else HOMES
+    lines = [f'<title>{escape(data["title"])}</title>', f'<link rel="canonical" href="{data["url"]}">']
     for code, href in alternates(urls).items():
         lines.append(f'<link rel="alternate" hreflang="{code}" href="{href}">')
-    for name, value in tags.items():
+    for name, value in data['tags'].items():
         attr = 'property' if name.startswith('og:') else 'name'
         lines.append(f'<meta {attr}="{name}" content="{escape(value)}">')
-    lines.append('<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False) + '</script>')
+    lines.append('<script type="application/ld+json">' + json.dumps(data['schema'], ensure_ascii=False) + '</script>')
     return '\n'.join(lines)
 
 
