@@ -1,0 +1,285 @@
+#upload {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: 0 clamp(18px, 5vw, 78px);
+}
+
+.welcome {
+  text-align: center;
+  width: min(750px, 100%);
+  min-width: 0;
+  padding: 12px 0 25px;
+}
+
+#mascots {
+  display: block;
+  width: auto;
+  max-width: 95%;
+  height: clamp(128px, 21vh, 215px);
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.welcome h1 {
+  font:
+    535 clamp(36px, 6.35vw, 64px)/1.07 Unbounded,
+    sans-serif;
+  letter-spacing: -0.055em;
+  margin: clamp(14px, 2.4vh, 24px) auto 0;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 590px;
+  font-size: clamp(17px, 2.2vw, 21px);
+  line-height: 1.43;
+  letter-spacing: -0.019em;
+  color: #d5d1df;
+  text-wrap: balance;
+  margin: 18px auto 0;
+}
+
+.upload-box {
+  max-width: 600px;
+  padding: 27px 16px 23px;
+  margin: clamp(23px, 3.8vh, 38px) auto 11px;
+  background: var(--card);
+  border: 1.5px dashed #6b6178;
+  border-radius: 22px;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+
+.upload-box:focus-within,
+.upload-box:hover {
+  border-color: var(--pink);
+  background: #241f2d;
+}
+
+#pick {
+  padding: 0 27px;
+  background: var(--pink);
+  color: var(--on-accent);
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 675;
+  letter-spacing: -0.02em;
+  border-radius: 100px;
+  position: relative;
+  cursor: pointer;
+  transition:
+    transform 0.18s,
+    background 0.18s;
+}
+
+#pick:hover {
+  background: #ffabd9;
+  transform: translateY(-2px);
+}
+
+#pick:focus-within {
+  outline: 3px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+#pick .ic {
+  width: 20px;
+  stroke-width: 2.25;
+}
+
+/* The native file picker covers the whole button, including its icon. */
+#file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+#file::file-selector-button {
+  cursor: pointer;
+}
+
+#hint {
+  font-size: 15px;
+  margin-top: 15px;
+  text-wrap: balance;
+}
+
+#hint b {
+  font-weight: 620;
+  color: #ddd9e8;
+}
+
+#uploadError {
+  margin: 12px auto 0;
+  color: #ffadc9;
+  font-weight: 540;
+  text-wrap: balance;
+}
+
+#demo {
+  margin-top: 3px;
+  padding: 0 12px;
+}
+
+#demo .ic {
+  width: 14px;
+  color: var(--lime);
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  letter-spacing: -0.005em;
+  text-align: center;
+  font-size: 14px;
+  padding: 10px 0 max(26px, env(safe-area-inset-bottom));
+}
+
+.privacy .ic {
+  height: 16px;
+  width: 16px;
+}
+
+@media (max-width: 650px) {
+  #upload {
+    padding-inline: 15px;
+  }
+
+  .welcome {
+    padding: 10px 0 14px;
+  }
+
+  .welcome h1 {
+    font-size: clamp(32px, 9vw, 52px);
+    max-width: 96%;
+    line-height: 1.12;
+  }
+
+  .lead {
+    max-width: 430px;
+    margin-top: 16px;
+    font-size: clamp(16px, 4vw, 19px);
+  }
+
+  .upload-box {
+    margin-top: 24px;
+    padding: 22px 10px 19px;
+  }
+
+  #hint {
+    font-size: 14px;
+    margin-top: 13px;
+  }
+
+  #pick {
+    font-size: 17px;
+    min-height: 52px;
+    padding: 0 22px;
+  }
+
+  #demo {
+    margin-top: 0;
+    font-size: 15px;
+  }
+
+  .privacy {
+    font-size: 13px;
+    padding: 8px 0 max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 795px) {
+  #mascots {
+    height: clamp(86px, 16vh, 118px);
+  }
+
+  .welcome h1 {
+    margin-top: 10px;
+  }
+
+  .lead {
+    margin-top: 12px;
+  }
+
+  .upload-box {
+    margin-top: 20px;
+    padding-block: 18px;
+    margin-bottom: 6px;
+  }
+
+  .privacy {
+    padding-bottom: 14px;
+  }
+}
+
+@media (max-height: 650px) {
+  #mascots {
+    height: 76px;
+  }
+
+  .welcome {
+    padding-block: 0;
+  }
+
+  .lead {
+    font-size: 16px;
+  }
+
+  .upload-box {
+    margin-top: 14px;
+    padding-block: 13px;
+  }
+
+  .privacy {
+    padding-block: 5px 12px;
+  }
+}
+
+@media (max-height: 570px) {
+  #mascots {
+    display: none;
+  }
+
+  .welcome h1 {
+    margin: 0;
+    font-size: clamp(30px, 5vw, 45px);
+  }
+}
+
+@media (max-height: 465px) and (min-width: 560px) {
+  .lead {
+    display: none;
+  }
+
+  .welcome h1 {
+    font-size: 32px;
+  }
+
+  #pick {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  #hint {
+    margin-top: 9px;
+  }
+
+  .privacy {
+    padding-block: 2px 6px;
+  }
+}

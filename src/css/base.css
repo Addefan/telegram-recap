@@ -1,0 +1,166 @@
+:root {
+  --card: #1e1d27;
+  --line: #393744;
+  --soft: #302f3c;
+  --muted: #bcb9c9;
+  --radius: 24px;
+  --wide: 1150px;
+  --space: 18px;
+
+  --font-body: Onest;
+  --font-title: Unbounded;
+  --font-digits: Unbounded;
+  --body-weight: 490;
+  --medium-weight: 580;
+  --title-weight: 520;
+  --digit-weight: 465;
+  --heading-spacing: -0.041em;
+  --digit-spacing: -0.038em;
+  --name-weight: 575;
+  --name-spacing: -0.057em;
+  --name-max: 8.06vw;
+  --name-size: 4.54vw;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+  color: var(--foreground);
+  background: var(--background);
+  font:
+    400 16px/1.45 Onest,
+    Arial,
+    sans-serif;
+  font-weight: 490;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+a {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  line-height: 1.2;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition:
+    opacity 0.18s,
+    background 0.18s,
+    transform 0.18s;
+}
+
+button:active {
+  transform: scale(0.965);
+}
+
+a {
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--lilac);
+  outline-offset: 3px;
+}
+
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.ic {
+  width: 1.32em;
+  height: 1.32em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+h1,
+h2,
+h3,
+p,
+h4 {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+.kpis strong,
+.pair b,
+.donut b,
+.voicebig,
+.tot strong {
+  font-family: var(--font-title), Arial, sans-serif;
+  letter-spacing: -0.042em;
+  line-height: 1.12;
+  font-weight: 900;
+}
+
+/* Shared alignment for the page, report controls and story viewer. */
+header,
+footer,
+.brand,
+.action,
+.sectiontitle,
+.paneltitle,
+.tabs,
+.legend,
+.speed,
+.tot,
+.halves,
+.vtop,
+.vbottom,
+.vtop > div {
+  display: flex;
+  align-items: center;
+}
+
+header,
+.sectiontitle,
+.paneltitle,
+.speed,
+.halves,
+.vtop,
+.vbottom {
+  justify-content: space-between;
+}
+
+[hidden],
+dialog:not([open]) {
+  display: none !important;
+}
+
+@media (max-width: 650px) {
+  :root {
+    --radius: 19px;
+    --space: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  html {
+    scroll-behavior: auto;
+    transition: none !important;
+    animation: none !important;
+  }
+}

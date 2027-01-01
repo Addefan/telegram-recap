@@ -7,7 +7,7 @@ These animations show the emoji itself. Telegram’s separate full-screen effect
 
 Each file is an unmodified gzipped TGS from the mirror’s first variant. For example, `2764-200d-1f525.tgs`
 corresponds to `U+2764_U+200D_U+1F525_1.tgs`. The build derives the emoji from the Unicode code points in the filename.
-Keep joiners. Drop presentation selectors. When updating this set, check the hashes below and the list in `tests/reactions.test.cjs`.
+Keep joiners. Drop presentation selectors. When updating this set, check the hashes below and the list in `tests/reactions.test.js`.
 
 The app embeds these files and the [Lottie Web 5.13.0 light canvas player](https://github.com/airbnb/lottie-web/blob/bede03d25d232826e0c9dca1733d542d8a7754fb/build/player/lottie_light_canvas.min.js)
 ([MIT license](../vendor/lottie-web.LICENSE)). Only the trusted, bundled animations are passed to the player.

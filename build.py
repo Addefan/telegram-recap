@@ -35,13 +35,12 @@ def fonts():
         yield f'@font-face{{font-family:{name};font-weight:{weights};font-display:swap;src:url({url}) format("woff2")}}'
 
 
-def styles():
-    yield from fonts()
-    for filename in ['reader.css', 'typography.css', 'local.css', 'stories.css']:
-        yield (SRC/filename).read_text(encoding='utf-8')
+def bundle_assets():
+    output = subprocess.check_output(['node', 'tools/bundle.js'], cwd=HERE)
+    return json.loads(output)
 
 
-def scripts(bank, web=None):
+def scripts(bank, code, web=None):
     vendor = ASSETS / 'vendor'
     license_text = (vendor/'lottie-web.LICENSE').read_text(encoding='utf-8')
     player = (vendor/'lottie_light_canvas.min.js').read_text(encoding='utf-8')
@@ -60,11 +59,8 @@ def scripts(bank, web=None):
             chunk = json.dumps(dict(items[part::2]), ensure_ascii=False)
             (web/name).write_text('Object.assign(window.recapPacks ??= {}, ' + chunk + ');\n', encoding='utf-8')
             yield f'<script data-pack src="@@PREFIX@@{name}"></script>'
-    for path in [SRC/'generic-parser.js', SRC/'import.js', SRC/'demo.js', SRC/'reactions.js', SRC/'stories.js', SRC/'app.js']:
-        code = path.read_text(encoding='utf-8')
-        subprocess.run(['node', '--check', str(path)], check=True)
-        assert '</script' not in code.lower()
-        yield f'<script>\n{code}\n</script>'
+    assert '</script' not in code.lower()
+    yield f'<script>\n{code}\n</script>'
 
 
 def translations(prefix=''):
@@ -105,16 +101,17 @@ def build():
     common = {name.upper(): (SRC/f'{name}.html').read_text(encoding='utf-8')
               for name in ['logo', 'symbols', 'report', 'steps']}
     bank = animations()
-    css = '\n'.join(styles())
+    bundles = bundle_assets()
+    font_css = '\n'.join(fonts()) + '\n'
     icon = data(ASSETS/'art/icon-64.png')
     app = {
-        **common, 'LICENSE': (HERE/'LICENSE').read_text(encoding='utf-8'), 'CSS': css,
+        **common, 'LICENSE': (HERE/'LICENSE').read_text(encoding='utf-8'), 'CSS': font_css + bundles['style.css'],
         'HERO': data(ASSETS/'art/hero.png'), 'TOUCH': data(ASSETS/'art/icon-180.png'),
         'TRANSLATIONS': json.dumps(words, ensure_ascii=False).replace('<', r'\u003c'),
     }
     for out in [local, web]:
         public = out == web
-        bundle = '\n'.join(scripts(bank,web if public else None))
+        bundle = '\n'.join(scripts(bank, bundles['app.js'], web if public else None))
         for lang, folder in [('ru', out), ('en', out/'en')]:
             folder.mkdir(parents=True, exist_ok=True)
             prefix = '../' if lang == 'en' else ''
@@ -139,7 +136,7 @@ def build():
                 guide = render('guide.html', {
                     **common, 'LANG': lang, 'METADATA': seo.metadata(guide=True, lang=lang),
                     'SWITCH': switch(lang, guide=True), 'ICON': '../' + prefix + 'favicon.png',
-                    'CSS': '\n'.join(fonts()) + (SRC/'guide.css').read_text(encoding='utf-8'),
+                    'CSS': font_css + bundles['guide.css'],
                 }, words[lang] | guide_words[lang])
                 (folder/'guide').mkdir(exist_ok=True)
                 (folder/'guide/index.html').write_text(guide, encoding='utf-8')

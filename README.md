@@ -41,12 +41,20 @@ Review the report before sharing. The downloaded HTML includes both names, stati
 
 ## Build and test
 
-Use Python 3.10+ and Node.js 22+. No npm packages are required.
+Development requires Node.js 22.12 or later and Python 3.10 or later.
 
 ```sh
-python3 build.py
-node --test tests/*.test.cjs
+npm ci
+npm run check
 ```
+
+`npm run check` verifies formatting, runs ESLint, builds both editions and runs the tests. Edit the source files and use `npm run build` to rebuild without running the checks.
+
+- Start at `src/js/app.js`. The `src/js/data/` modules read exports and calculate statistics. Report components live in `src/js/ui/` and the story player and canvas renderer in `src/js/stories/`.
+- `src/css/style.css` imports the component styles. The guide has a separate entry point at `src/css/guide.css`. Both use the palette in `src/css/theme.css`.
+- `tools/bundle.js` bundles the ES modules and styles with esbuild. Then `build.py` embeds them in HTML and writes `dist/` and `pages/`.
+
+Use `npm run format` to apply Prettier and `npm run lint` to check JavaScript. After building, run `npm run test:browser` to open local files in Chrome with networking disabled. These tests cover the story player, PNG downloads and reopening a saved report. Set `CHROME_PATH` to the browser executable if Chrome is installed in a nonstandard location.
 
 For offline use, open `dist/en/index.html` in English or `dist/index.html` in Russian. Each file works on its own. Keep private exports and saved reports outside the repository.
 

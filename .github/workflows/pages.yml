@@ -2,7 +2,7 @@ name: Deploy Telegram Recap to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, "refactor/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -24,10 +24,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Build the website and standalone app
-        run: python3 build.py
-      - name: Test parsing, archives and public bundle
-        run: node --test tests/*.test.cjs
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check formatting, lint, build and test
+        run: npm run check
+      - name: Verify the offline app and saved reports in Chrome
+        run: npm run test:browser
       - name: Package the public site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4

@@ -2,5 +2,5 @@
 *.woff2 binary
 *.webp binary
 *.tgs binary
-assets/vendor/*.min.js linguist-vendored
+assets/vendor/*.min.js -text linguist-vendored
 *.png binary
