@@ -12,6 +12,11 @@ from tools import seo
 HERE = Path(__file__).resolve().parent
 SRC = HERE / 'src'
 ASSETS = HERE / 'assets'
+VERIFICATION_FILES = (
+    'google0ab8fe0200bd9d89.html',
+    'yandex_c27c0c45880b7f08.html',
+    'BingSiteAuth.xml',
+)
 
 
 def data(path, mime='image/png'):
@@ -146,6 +151,8 @@ def build():
         shutil.copyfile(ASSETS/'art/icon-64.png', out/'favicon.png')
     for name, text in seo.search_files().items():
         (web/name).write_text(text, encoding='utf-8')
+    for name in VERIFICATION_FILES:
+        shutil.copyfile(ASSETS/'verification'/name, web/name)
 
 
 if __name__ == '__main__':

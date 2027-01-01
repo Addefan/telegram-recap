@@ -6,6 +6,11 @@ const root = join(import.meta.dirname, "..");
 const dir = join(root, "pages");
 const read = (file) => fs.readFileSync(join(dir, file), "utf8");
 const site = "https://telegram.addefan.ru/";
+const verificationFiles = [
+  "google0ab8fe0200bd9d89.html",
+  "yandex_c27c0c45880b7f08.html",
+  "BingSiteAuth.xml",
+];
 const pages = ["", "guide/", "en/", "en/guide/"].map((path) => [path + "index.html", site + path]);
 const home = read("index.html");
 
@@ -18,6 +23,7 @@ test("only public assets ship to Pages and each HTML or script is smaller than 2
     files.sort(),
     [
       proof,
+      ...verificationFiles,
       "emoji-1.js",
       "emoji-2.js",
       "guide",
@@ -128,6 +134,13 @@ test("static HTML has coherent canonical URLs, social cards and schema.org data"
     assert.equal(graph.find((d) => d["@type"] === "WebApplication").url, home);
     assert.equal(graph.find((d) => d["@type"] === "WebSite").name, "Telegram Recap");
     assert.ok(head.includes(tags.description));
+  }
+});
+
+test("the Pages root serves the original search engine verification files byte for byte", () => {
+  for (const file of verificationFiles) {
+    const original = fs.readFileSync(join(root, "assets/verification", file));
+    assert.deepEqual(fs.readFileSync(join(dir, file)), original, file);
   }
 });
 
