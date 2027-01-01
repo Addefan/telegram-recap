@@ -68,7 +68,6 @@ def build():
     (out/'index.html').write_text(page, encoding='utf-8')
     shutil.copyfile(ASSETS/'art/hero.png', out/'hero.png')
     shutil.copyfile(ASSETS/'art/icon-64.png', out/'favicon.png')
-    shutil.copyfile(HERE/'CNAME', out/'CNAME')
     print('Built dist/index.html', (out/'index.html').stat().st_size, 'bytes')
 
 

@@ -7,12 +7,12 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const page = read('dist/index.html');
+const site = 'https://telegram.addefan.ru/';
 
 test('only the allowlisted public files can be deployed', () => {
   assert.deepEqual(fs.readdirSync(path.join(root, 'dist')).sort(),
-    ['CNAME', 'favicon.png', 'hero.png', 'index.html']);
-  assert.equal(read('CNAME'), read('dist/CNAME'));
-  assert.ok(page.includes('https://' + read('CNAME').trim() + '/'));
+    ['favicon.png', 'hero.png', 'index.html']);
+  assert.ok(page.includes('property="og:url" content="' + site + '"'));
   assert.ok(page.includes('<script id="payload" type="application/json">null</script>'));
   assert.ok(page.includes('<div id="report" class="shell" hidden></div>'));
   assert.ok(page.includes("connect-src 'none'"));
@@ -32,7 +32,7 @@ test('both language guides link to the public site, demo and export instructions
   for (const doc of ['README.md', 'README.ru.md']) {
     const source = read(doc);
     for (const suffix of ['', '?demo=1','?guide=1']) {
-      assert.ok(source.includes('https://' + read('CNAME').trim() + '/' + suffix + ')'));
+      assert.ok(source.includes(site + suffix + ')'));
     }
     for (const [,file] of source.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
       assert.ok(fs.existsSync(path.join(root, file)), file);
