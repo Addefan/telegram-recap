@@ -362,8 +362,10 @@
       q('.speed').hidden = q('.rate').hidden = true;
       q('.compare .note').textContent = words.noReplies;
     }
+    const roleTitle = q('#roleTitle');
     const l=q('#nL'),r=q('#nV'), donut=q('.donut'), num=q('#dnum'), unit=q('#dwhat'), info=q('#roleinfo');
     tabs(q('#roletabs'),words.roleTabs,2,i => {
+      roleTitle.textContent = words.roleTitles[i];
       const pair = [s.firstStarts,s.firstByDay,s.counts][i], count = sum(pair);
       l.textContent = n(pair[0]); r.textContent = n(pair[1]);
       donut.style.setProperty('--part',(100*pair[0]/count)+'%');

@@ -39,7 +39,7 @@
   "replyTime": "Reply time",
   "replyLimit": "Time to reply",
   "replyNote": "We measure the time between one person’s last message and the other’s first reply. The median is the middle value. A gap of more than six hours starts a new conversation.",
-  "first": "Who texted first?",
+  "roleTitles": ["Who started conversations?","Who texted first each day?","Who sent more messages?"],
   "compare": "Compare activity",
   "rhythm": "When you chatted",
   "groupBy": "Group messages by",

@@ -85,7 +85,7 @@ body{font-family:Onest,Arial,sans-serif;font-weight:490}
 #report #stickers img{width:100%;height:100%;object-fit:contain;outline:none;aspect-ratio:1}
 #report #stickers [aria-pressed=true] .tile,#report #stickers button:hover .tile{border-color:var(--a)}
 #report #stickers .plain{font-size:18px}
-#wave{margin-top:22px;align-items:flex-end;justify-content:flex-start}
+#wave{margin-top:22px;align-items:center}
 #wave i{max-width:18px;min-width:1px;background:var(--b)}
 .rx-person h4{margin-bottom:4px}
 .rx-person .note{margin-top:10px}
