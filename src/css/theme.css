@@ -1,0 +1,16 @@
+/* The app, the standalone guide and their shared SVG logo use the same palette. */
+:root {
+  color-scheme: dark;
+  --background: #111017;
+  --foreground: #fff9ed;
+  --pink: #ff91ce;
+  --lime: #c1fa53;
+  --lilac: #beb1ff;
+  --ink: #19142b;
+  --on-accent: #1a1529;
+  --on-ink: #fff8ee;
+}
+
+* {
+  box-sizing: border-box;
+}

@@ -1,0 +1,9 @@
+dist/
+pages/
+assets/reactions/
+assets/vendor/
+assets/fonts/
+*.md
+*.html
+*.xml
+package-lock.json

@@ -1,0 +1,232 @@
+.legend {
+  gap: 24px;
+  margin: 23px 0 15px;
+  flex-wrap: wrap;
+}
+
+.bars {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-height: 206px;
+}
+
+.bars button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  flex: 1;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  --bar-width: 76%;
+}
+
+.bars button span {
+  width: var(--bar-width);
+  display: flex;
+  flex-direction: column-reverse;
+  height: calc(100% - 50px);
+  position: absolute;
+  bottom: 31px;
+  opacity: 0.69;
+}
+
+.bars button[aria-pressed="true"] span,
+.bars button:hover span {
+  opacity: 1;
+}
+
+.bars button i {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  background: var(--lime);
+  border-radius: 6px 6px 0 0;
+}
+
+.bars button i + i {
+  background: var(--pink);
+}
+
+.bars button i:has(+ i) {
+  border-radius: 0;
+}
+
+.bars em {
+  font: 700 13px Onest;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.bars button[aria-pressed="true"] em {
+  color: var(--foreground);
+}
+
+.bars b {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: none;
+  font: 900 15px Onest;
+  color: var(--foreground);
+}
+
+.bars [aria-pressed="true"] b {
+  display: block;
+}
+
+#barread,
+#dayread,
+#stickerread {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 21px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+#barread .name,
+#stickerread .name {
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.streak p,
+.voice p:not(.note) {
+  margin-top: 16px;
+  line-height: 1.45;
+}
+
+/* Scroll long streaks inside the calendar so the adjacent chart keeps its height. */
+#calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 16px;
+  font-size: 14px;
+  text-align: center;
+  min-height: 72px;
+  max-height: 304px;
+  overflow: auto;
+  align-content: start;
+  flex: none;
+  padding: 4px;
+  gap: 5px;
+}
+
+#calendar span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#calendar button {
+  min-height: 32px;
+  height: 100%;
+  border-radius: 7px;
+  font: 700 14px Onest;
+  background: color-mix(in srgb, var(--pink) var(--value), var(--soft));
+  color: var(--foreground);
+  min-width: 0;
+}
+
+#calendar button[data-bold] {
+  color: var(--on-accent);
+}
+
+#calendar button[aria-pressed="true"],
+#calendar button:hover {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
+}
+
+#dayread {
+  font-size: 15px;
+  margin-top: 16px;
+  row-gap: 4px;
+}
+
+#report .legend {
+  color: var(--foreground);
+}
+
+/* Keep labels on the outermost bars inside the chart. */
+#bars button:first-child b {
+  left: 0;
+  transform: none;
+}
+
+#bars button:last-child b {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+@media (max-width: 880px) {
+  #calendar button {
+    height: 35px;
+  }
+
+  .graph {
+    min-height: 410px;
+  }
+}
+
+@media (max-width: 650px) {
+  .legend {
+    gap: 16px;
+  }
+
+  .bars {
+    min-height: 181px;
+  }
+
+  .bars em {
+    font-size: 11px;
+  }
+
+  .bars b {
+    font-size: 13px;
+  }
+
+  .bars button i,
+  .bars button i + i {
+    border-radius: 3px 3px 0 0;
+  }
+
+  .graph {
+    min-height: 405px;
+  }
+
+  #barread,
+  #stickerread {
+    row-gap: 6px;
+  }
+
+  #barread,
+  #stickerread,
+  #dayread {
+    column-gap: 13px;
+    font-size: 15px;
+  }
+
+  #barread b {
+    width: 100%;
+  }
+
+  #report .bars em {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 389px) {
+  #report .bars em {
+    font-size: 10px;
+  }
+}

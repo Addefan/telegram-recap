@@ -1,0 +1,236 @@
+#viewer {
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  max-width: 100vw;
+  max-height: 100vh;
+  max-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  color: var(--ink);
+}
+
+#frame {
+  position: relative;
+  aspect-ratio: 9/16;
+  border-radius: 22px;
+  overflow: hidden;
+  container-type: inline-size;
+  isolation: isolate;
+  box-shadow: 0 12px 56px #0005;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  --control-color: #171424;
+  --veil: #fff5;
+  --glass: #fff9;
+}
+
+#card {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  object-fit: cover;
+}
+
+.vtop,
+.vbottom,
+.progress {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  color: var(--control-color);
+  z-index: 2;
+}
+
+.progress {
+  display: flex;
+  gap: 0.92cqw;
+  top: 3.1cqw;
+}
+
+.progress i {
+  display: block;
+  flex: 1;
+  background: color-mix(in srgb, var(--control-color) 23%, transparent);
+  height: 3px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.progress u {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--control-color);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.vtop {
+  top: 5.7cqw;
+  height: 10cqw;
+  gap: 4px;
+}
+
+#sound {
+  height: 11cqw;
+  gap: 2cqw;
+  text-align: left;
+  padding: 0 1.1cqw;
+  font:
+    var(--body-weight, 400) 3.2cqw/1.18 var(--font-body, Onest),
+    sans-serif;
+  letter-spacing: -0.01em;
+  border-radius: 2cqw;
+}
+
+#sound .ic {
+  width: 5.5cqw;
+  height: 5.5cqw;
+}
+
+#track {
+  display: block;
+  letter-spacing: -0.025em;
+}
+
+.vtop > div {
+  gap: 0.65cqw;
+}
+
+.vtop > div button,
+.vbottom button {
+  width: 10cqw;
+  height: 10cqw;
+  border-radius: 50%;
+  font-size: 4cqw;
+}
+
+.vtop > div button {
+  font-size: 4.7cqw;
+}
+
+.vbottom {
+  bottom: 4.4cqw;
+  font:
+    var(--digit-weight, 700) 3.8cqw var(--font-digits, Onest),
+    sans-serif;
+  letter-spacing: var(--digit-spacing, 0.04em);
+}
+
+.vbottom button {
+  background: var(--glass);
+  width: 12cqw;
+  height: 12cqw;
+}
+
+.vbottom button:hover,
+.vtop > div button:hover {
+  background: var(--veil);
+}
+
+.vbottom button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.vbottom #save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass);
+  border-radius: 8cqw;
+  width: auto;
+  height: 11cqw;
+  padding: 0 4cqw;
+  gap: 2cqw;
+  font:
+    var(--medium-weight, 900) 3.45cqw var(--font-body, Onest),
+    sans-serif;
+  letter-spacing: normal;
+}
+
+.vbottom button:last-child {
+  background: var(--control-color);
+  color: white;
+}
+
+.vbottom #count {
+  flex: 1;
+  text-align: left;
+  padding-left: 4cqw;
+}
+
+#next {
+  margin-left: 3cqw;
+}
+
+#frame button:focus-visible {
+  outline: 2px solid var(--control-color);
+}
+
+.vbottom #save:hover {
+  background: var(--veil);
+}
+
+.vbottom #save:not([href]) {
+  opacity: 0.55;
+}
+
+#viewer #frame {
+  width: min(100vw, 54.2vh);
+  width: min(100vw, 54.2dvh);
+  background: #ff90cd;
+}
+
+#viewer #card {
+  touch-action: none;
+}
+
+/* The canvas draws video frames from these offscreen previews. */
+#viewer #frame > video {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#viewer #sound {
+  min-width: 0;
+  max-width: 55%;
+  font-family: Onest, sans-serif;
+}
+
+#viewer #track {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 3.55cqw;
+  font-weight: 580;
+}
+
+#viewer .vtop > div {
+  flex: none;
+}
+
+#viewer #save:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+@media (hover: hover) {
+  #sound:hover {
+    background: var(--veil);
+  }
+}
+
+@media (max-width: 600px) {
+  #viewer #frame {
+    width: min(100vw, 56.25dvh);
+    border-radius: 10px;
+  }
+}
