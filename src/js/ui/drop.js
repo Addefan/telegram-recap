@@ -46,7 +46,10 @@ export function listenForFiles({ isBusy, load, showError }) {
       endDrag();
       if (isBusy()) return;
       const files = e.dataTransfer?.files;
-      if (files?.length !== 1) return showError({ recap: true, message: words.oneFile });
+      if (files?.length !== 1) {
+        if (files?.length) window.recapGoal?.("archive_error");
+        return showError({ recap: true, message: words.oneFile });
+      }
       load(files[0]);
     },
     true,

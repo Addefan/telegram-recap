@@ -99,8 +99,11 @@ async function load(file, sample = false) {
     const source = sample ? sampleChat(language()) : await readRecapExport(file, language());
     if (request !== generation) return;
     showPeriod(source, sample, "all");
+    window.recapGoal?.(sample ? "demo_open" : "archive_loaded");
   } catch (reason) {
-    if (request === generation) showError(reason);
+    if (request !== generation) return;
+    if (!sample) window.recapGoal?.("archive_error");
+    showError(reason);
   } finally {
     if (request === generation) loading(false);
   }
@@ -129,6 +132,7 @@ function display(view) {
   save.hidden = !source;
   save.onclick = () => {
     download(skeleton, stats);
+    window.recapGoal?.("recap_download");
     notify(words.saved);
   };
 
@@ -184,10 +188,15 @@ document.addEventListener("click", (e) => {
   reset();
 });
 
+function openGuide() {
+  help.showModal();
+  window.recapGoal?.("export_guide");
+}
+
 $("#help-open").onclick = (e) => {
   if (!plainClick(e)) return;
   e.preventDefault();
-  help.showModal();
+  openGuide();
 };
 $("#help-close").onclick = () => help.close();
 help.onclose = cleanURL;
@@ -204,6 +213,6 @@ if (saved !== "null") {
   saved = null;
 } else {
   const params = new URLSearchParams(location.search);
-  if (params.get("guide") === "1") help.showModal();
+  if (params.get("guide") === "1") openGuide();
   else if (params.get("demo") === "1") load(null, true);
 }

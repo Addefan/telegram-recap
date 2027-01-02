@@ -28,7 +28,9 @@ Use one chat with messages from both people. Group chats, channels, full account
 
 ## Privacy
 
-Your browser reads the archive and calculates the recap on your device. The app has no analytics or ads. It keeps the imported conversation in memory while you explore the report. Reload the page or choose another chat to clear it.
+Your browser reads the archive and calculates the recap on your device. It keeps the imported conversation in memory while you explore the report. Reload the page or choose another chat to clear it.
+
+The public home page and guide use Yandex Metrica to count visits and identify traffic sources. The counter runs in a sandboxed frame with Session Replay disabled. It receives the public page URL, campaign tags and the referring site's origin when available. It cannot read your archive or report. The offline app and downloaded reports contain no counter.
 
 Review the report before sharing. The downloaded HTML includes both names, statistics and available previews. It leaves out message text, the original archive and your music. The website URL opens the app without your personal results.
 
@@ -59,6 +61,25 @@ Use `npm run format` to apply Prettier and `npm run lint` to check JavaScript. A
 For offline use, open `dist/en/index.html` in English or `dist/index.html` in Russian. Each file works on its own. Keep private exports and saved reports outside the repository.
 
 On pushes to `main`, GitHub Actions publishes the separate `pages/` build to GitHub Pages. It includes the [home page](https://telegram.addefan.ru/en/), [export guide and FAQ](https://telegram.addefan.ru/en/guide/) and [social preview](assets/social/recap-en.png) in both languages, plus the sitemap and crawler files. IndexNow receives only the four public page URLs. Personal reports stay on your device.
+
+### Yandex Metrica goals
+
+In the site's counter settings, open **Goals → Add goal**. For each action you want to measure, create a [conversion goal](https://yandex.ru/support/metrica/en/general/goal-js-event) with an exact match for the ID below.
+
+| ID | When the goal fires |
+| --- | --- |
+| `demo_open` | The demo report opens |
+| `export_guide` | The export instructions open in a dialog or on the guide page |
+| `archive_loaded` | A report is ready from an imported JSON or ZIP file |
+| `archive_error` | The import fails |
+| `stories_open` | The first card appears when the story viewer opens |
+| `stories_complete` | Every card has appeared at least once in a single viewing session |
+| `png_download` | A PNG card download starts |
+| `recap_download` | An HTML report download starts |
+| `music_added` | A newly selected track starts playing for the first time |
+| `language_change` | The visitor switches languages |
+
+The site sends only the event ID to `reachGoal`. Goals contain no names, chat content, filenames or error messages. Download events cannot confirm that a file was saved.
 
 ## License
 

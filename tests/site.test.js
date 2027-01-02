@@ -35,6 +35,8 @@ function checkOfflineApp(lang, page) {
   assert.ok(page.includes('<script id="payload" type="application/json">null</script>'));
   assert.ok(page.includes('<div id="report" class="shell" data-nosnippet hidden></div>'));
   assert.ok(page.includes("connect-src 'none'"));
+  assert.ok(page.includes("frame-src 'none'"));
+  assert.doesNotMatch(page, /mc\.yandex\.|116791630|metrika\.html|visit\.js|<iframe/i);
   // Lottie ships an unused XHR loader. Pin the exact vendor code and check
   // the rest of the page independently. CSP disallows all connections.
   const vendor = read("assets/vendor/lottie_light_canvas.min.js");

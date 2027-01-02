@@ -6,11 +6,12 @@
 <meta name="referrer" content="no-referrer">
 @@METADATA@@
 <meta name="theme-color" content="#111017">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@VISITHASH@@'; frame-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" sizes="64x64" href="@@ICON@@">
 <style>@@CSS@@</style>
 </head>
 <body>
+@@VISIT@@
 <header class="mast">
  <a class="brand" href="../" aria-label="{{home}}">@@LOGO@@Telegram Recap</a>
  <nav>
@@ -43,6 +44,7 @@
   <p>{{guideMedian}}</p>
   <h3 id="privacy">{{guidePrivacy}}</h3>
   <p>{{guidePrivacyAnswer}}</p>
+  <p>{{guideAnalytics}}</p>
   <h3 id="share">{{guideShare}}</h3>
   <p>{{guideShareAnswer}}</p>
  </section>

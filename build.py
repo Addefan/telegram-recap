@@ -1,5 +1,6 @@
 """Build the standalone reader for offline use and GitHub Pages. Only explicitly listed, non-chat assets are bundled."""
 import base64
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -86,6 +87,15 @@ def switch(lang, guide=False, offline=False):
     return f'<a {attrs} hreflang="{other}" href="{href}">{other.upper()}</a>'
 
 
+def visit_markup(script):
+    # Capture the landing URL before an import or language switch can clear its campaign tags.
+    return (
+        f'<script data-public>{script}</script>\n'
+        '<noscript data-public><iframe hidden sandbox referrerpolicy="no-referrer" '
+        'src="/metrika.html"></iframe></noscript>'
+    )
+
+
 def render(template, values, words):
     source = (SRC/template).read_text(encoding='utf-8')
     page = re.sub(r'@@([A-Z]+)@@', lambda m: values[m[1]], source)
@@ -107,6 +117,8 @@ def build():
               for name in ['logo', 'symbols', 'report', 'steps']}
     bank = animations()
     bundles = bundle_assets()
+    visit = visit_markup(bundles['visit.js'])
+    visit_hash = base64.b64encode(sha256(bundles['visit.js'].encode()).digest()).decode('ascii')
     font_css = '\n'.join(fonts()) + '\n'
     icon = data(ASSETS/'art/icon-64.png')
     app = {
@@ -125,6 +137,8 @@ def build():
                 'METADATA': seo.metadata(lang=lang) if public else (
                     f'<title>Telegram Recap · {words[lang]["heading"]}</title>\n<meta name="robots" content="noindex,nofollow">'),
                 'SELF': " 'self'" if public else '',
+                'FRAMES': "'self'" if public else "'none'",
+                'VISIT': visit if public else '',
                 'HELP': 'guide/' if public else '#instructions',
                 'GUIDELINK': '<a class="guide-link" href="guide/" data-i18n="readMore"></a>' if public else '',
                 'SCRIPTS': bundle.replace('@@PREFIX@@', prefix),
@@ -141,6 +155,7 @@ def build():
                 guide = render('guide.html', {
                     **common, 'LANG': lang, 'METADATA': seo.metadata(guide=True, lang=lang),
                     'SWITCH': switch(lang, guide=True), 'ICON': '../' + prefix + 'favicon.png',
+                    'VISIT': visit, 'VISITHASH': visit_hash,
                     'CSS': font_css + bundles['guide.css'],
                 }, words[lang] | guide_words[lang])
                 (folder/'guide').mkdir(exist_ok=True)
@@ -149,6 +164,8 @@ def build():
                 shutil.copyfile(ASSETS/'social'/image, web/image)
         shutil.copyfile(ASSETS/'art/hero.png', out/'hero.png')
         shutil.copyfile(ASSETS/'art/icon-64.png', out/'favicon.png')
+    counter = (SRC/'metrika.html').read_text(encoding='utf-8')
+    (web/'metrika.html').write_text(counter.replace('@@COUNTER@@', bundles['metrika.js']), encoding='utf-8')
     for name, text in seo.search_files().items():
         (web/name).write_text(text, encoding='utf-8')
     for name in VERIFICATION_FILES:

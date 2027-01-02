@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { join } from "node:path";
 const root = join(import.meta.dirname, "..");
@@ -36,6 +37,7 @@ test("only public assets ship to Pages and each HTML or script is smaller than 2
       "hero.png",
       "index.html",
       "llms.txt",
+      "metrika.html",
       "recap-ru.png",
       "recap-en.png",
       "robots.txt",
@@ -144,6 +146,25 @@ test("the Pages root serves the original search engine verification files byte f
   }
 });
 
+test("all four public pages isolate the counter and its no-JS fallback", () => {
+  for (const [file, url] of pages) {
+    const html = read(file);
+    const scripts = [...html.matchAll(/<script data-public>(.*?)<\/script>/gs)];
+    assert.equal(scripts.length, 1);
+    if (file.includes("guide/")) {
+      const digest = createHash("sha256").update(scripts[0][1]).digest("base64");
+      assert.ok(html.includes("script-src 'sha256-" + digest + "'"));
+    }
+    const fallback = html.match(/<noscript data-public><iframe hidden sandbox [^>]*src="([^"]+)"/);
+    assert.equal(new URL(fallback[1], url).href, site + "metrika.html");
+    assert.ok(html.includes("frame-src 'self'"));
+    assert.ok(!html.includes("mc.yandex."));
+  }
+  const frame = read("metrika.html");
+  assert.ok(frame.includes('name="robots" content="noindex,nofollow"'));
+  assert.ok(frame.includes('src="https://mc.yandex.ru/watch/116791630"'));
+});
+
 test("search discovery and navigation expose only the four public pages", () => {
   assert.ok(read("robots.txt").includes("Sitemap: " + site + "sitemap.xml"));
   assert.deepEqual(
@@ -156,7 +177,7 @@ test("search discovery and navigation expose only the four public pages", () => 
   const guide = read("guide/index.html");
   assert.ok(guide.includes('<a class="brand" href="../"'));
   assert.ok(guide.includes("Как считается время ответа?"));
-  assert.ok(!/<script(?! type="application\/ld\+json")/.test(guide));
+  assert.ok(!/<script(?! type="application\/ld\+json"| data-public>)/.test(guide));
   assert.ok(!guide.includes('id="payload"'));
 });
 
@@ -164,7 +185,7 @@ test("home and guide switch to their exact counterparts and have localized stati
   for (const [file, url] of pages) {
     const en = file.startsWith("en/");
     const guide = file.includes("guide/");
-    const body = read(file).split("<body>")[1].split("<script")[0];
+    const body = read(file).split("<body>")[1].split('<script id="payload"')[0];
     const other = body.match(/<a class="language" [^>]*href="([^"]+)"/)[1];
     assert.equal(new URL(other, url).href, site + (en ? "" : "en/") + (guide ? "guide/" : ""));
     assert.equal(

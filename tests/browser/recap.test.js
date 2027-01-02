@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import test, { after, before } from "node:test";
 import { chromium } from "playwright-core";
 
@@ -139,6 +139,154 @@ test("long names wrap within the mobile voice message card", async (t) => {
   assert.ok((await breakdown.textContent()).includes(name));
   assert.ok(await breakdown.evaluate((p) => p.scrollWidth <= p.clientWidth));
   assert.ok(await page.locator("html").evaluate((root) => root.scrollWidth <= root.clientWidth));
+});
+
+const site = "https://telegram.addefan.ru/";
+const tag = "https://mc.yandex.ru/metrika/tag.js?id=116791630";
+
+// Serve the Pages build at its canonical origin without sending real visits to Metrica.
+async function publicSite(t, options = {}) {
+  const context = await browser.newContext({ ...options, offline: true });
+  t.after(() => context.close());
+  context.setDefaultTimeout(10_000);
+  const requests = [];
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== new URL(site).origin) {
+      requests.push(url.href);
+      return route.abort();
+    }
+    const file = url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname;
+    return route.fulfill({ path: fileURLToPath(new URL("../../pages" + file, import.meta.url)) });
+  });
+  return { page: await context.newPage(), requests };
+}
+
+test("the public counter is isolated and blocking it does not break imports or offline reports", async (t) => {
+  const { page, requests } = await publicSite(t);
+  await page.goto(site + "?utm_source=test&utm_medium=link&private=secret#secret", {
+    referer: "https://example.org/private?secret",
+  });
+  assert.deepEqual(requests, [tag]);
+  const frame = page.frame({ url: /\/metrika\.html#/ });
+  const init = await frame.evaluate(() => Array.from(globalThis.ym.a[0]));
+  assert.equal(init[0], 116791630);
+  assert.equal(init[1], "init");
+  assert.equal(init[2].webvisor, false);
+  assert.equal(init[2].url, "https://telegram.addefan.ru/?utm_source=test&utm_medium=link");
+  assert.equal(init[2].referrer, "https://example.org/");
+
+  await loadChat(page, [
+    { from: "Jo", date: "2025-01-03T08:00:00", text: "PRIVATE_CHAT" },
+    { from: "Sam", date: "2025-01-03T08:00:10" },
+  ]);
+  await page.locator("#download").waitFor();
+  await assert.rejects(
+    frame.evaluate(() => globalThis.parent.document.title),
+    /SecurityError|Blocked a frame/,
+  );
+  const download = page.waitForEvent("download");
+  await page.locator("#download").click();
+  const report = await download;
+  const file = (await report.path()) + ".html";
+  await report.saveAs(file);
+  const html = await readFile(file, "utf8");
+  assert.ok(html.includes("frame-src 'none'"));
+  assert.ok(!/PRIVATE_CHAT|mc\.yandex\.|116791630|metrika\.html|visit\.js|<iframe/i.test(html));
+  const saved = await open(t, pathToFileURL(file));
+  assert.equal(await saved.locator(".hero h1").textContent(), "Jo x Sam");
+});
+
+// With tag.js blocked, the standard Metrica queue records the exact arguments we send.
+async function checkGoals(page, ids) {
+  const frame = page.frame({ url: /\/metrika\.html#/ });
+  // Hidden frames do not reliably receive animation frames.
+  await frame.waitForFunction((count) => globalThis.ym.a.length >= count + 1, ids.length, {
+    polling: 50,
+  });
+  const calls = await frame.evaluate(() =>
+    globalThis.ym.a.slice(1).map((args) => Array.from(args)),
+  );
+  assert.deepEqual(
+    calls,
+    ids.map((id) => [116791630, "reachGoal", id]),
+  );
+}
+
+test("the public counter receives only goal IDs, once per completed action", async (t) => {
+  const { page, requests } = await publicSite(t, { reducedMotion: "reduce" });
+  await page.goto(site);
+  await page.locator("#help-open").click();
+  await page.locator("#help-close").click();
+  await page.locator("#demo").click();
+  await page.locator("#report .language").click();
+  await page.locator("#again").click();
+  await loadChat(page, []);
+  await page.locator("#uploadError").waitFor();
+  await loadChat(page, [
+    { from: "PRIVATE_NAME", date: "2025-01-03T08:00:00", text: "PRIVATE_CHAT" },
+    { from: "Sam", date: "2025-01-03T08:00:10" },
+  ]);
+  const report = page.waitForEvent("download");
+  await page.locator("#download").click();
+  await report;
+  await page.locator(".hero .launch").click();
+  const goals = [
+    "export_guide",
+    "demo_open",
+    "language_change",
+    "archive_error",
+    "archive_loaded",
+    "recap_download",
+    "stories_open",
+  ];
+  await page.keyboard.press("End");
+  await page.keyboard.press("Home");
+  await checkGoals(page, goals);
+
+  // One second of silence, 8 kHz mono PCM.
+  const header = Buffer.from(
+    "UklGRmQfAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAfAAA=",
+    "base64",
+  );
+  await page.locator("#local-music").setInputFiles({
+    name: "PRIVATE_TRACK.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.concat([header, Buffer.alloc(8000, 128)]),
+  });
+  goals.push("music_added");
+  await checkGoals(page, goals);
+  await page.locator("#playbtn").click();
+  await page.locator("#playbtn").click();
+  const slides = await page.locator("#viewer .progress u").count();
+  for (let i = 1; i < slides; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  const png = page.waitForEvent("download");
+  await page.locator("#save").click();
+  await png;
+  await checkGoals(page, [...goals, "stories_complete", "png_download"]);
+  assert.deepEqual(requests, [tag]);
+});
+
+test("early goals wait for the sandbox and reject arbitrary values", async (t) => {
+  const { page } = await publicSite(t);
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route(/\/metrika\.html/, async (route) => {
+    await promise;
+    await route.fallback();
+  });
+  await page.goto(site + "?demo=1", { waitUntil: "domcontentloaded" });
+  await page.locator("#report").waitFor();
+  await page.evaluate(() => {
+    globalThis.recapGoal("PRIVATE_CHAT");
+    globalThis.recapGoal({ id: "demo_open", text: "PRIVATE_CHAT" });
+  });
+  resolve();
+  await page.waitForLoadState();
+  await checkGoals(page, ["demo_open"]);
+  await page.goto(site + "en/guide/");
+  await checkGoals(page, ["export_guide"]);
 });
 
 test("a downloaded report works in a fresh offline browser context without chat text", async (t) => {

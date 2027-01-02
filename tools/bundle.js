@@ -6,6 +6,8 @@ const { outputFiles } = buildSync({
   absWorkingDir: path.resolve(import.meta.dirname, ".."),
   entryPoints: {
     app: "src/js/app.js",
+    visit: "src/js/visit.js",
+    metrika: "src/js/metrika.js",
     style: "src/css/style.css",
     guide: "src/css/guide.css",
   },

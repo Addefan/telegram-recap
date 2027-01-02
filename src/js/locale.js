@@ -64,6 +64,7 @@ export function changeLanguage(languageSwitch) {
   document.documentElement.lang = next;
   words = languages[next];
   if (pages) updateMetadata(pages[next]);
+  window.recapGoal?.("language_change");
 
   translate($("#upload"));
   translate($("#instructions"));

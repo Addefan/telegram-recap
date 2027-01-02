@@ -11,6 +11,7 @@ export function createAudioControls(viewer, resume, shouldPlay) {
 
   function release() {
     clearInterval(fade);
+    player.onplaying = null;
     if (!player.hasAttribute("src")) return;
     player.pause();
     URL.revokeObjectURL(player.src);
@@ -52,6 +53,10 @@ export function createAudioControls(viewer, resume, shouldPlay) {
 
     release();
     player.src = URL.createObjectURL(file);
+    player.onplaying = () => {
+      player.onplaying = null;
+      window.recapGoal?.("music_added");
+    };
     player.muted = false;
     updateLabel(file.name.replace(/\.[^.]*$/, ""));
     player.volume = 0;

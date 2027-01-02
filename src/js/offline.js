@@ -10,6 +10,7 @@ const publicMetadata = [
   'meta[name^="twitter:"]',
   'meta[name="description"]',
   'script[type="application/ld+json"]',
+  "[data-public]",
   ".guide-link",
 ].join(",");
 
@@ -20,7 +21,9 @@ export function offlinePage() {
   $("title", copy).textContent = "Telegram Recap";
   $('meta[name="robots"]', copy).content = privatePolicy;
   const policy = $('meta[http-equiv="Content-Security-Policy"]', copy);
-  policy.content = policy.content.replaceAll(" 'self'", "");
+  policy.content = policy.content
+    .replace("frame-src 'self'", "frame-src 'none'")
+    .replaceAll(" 'self'", "");
   const icon = $('link[rel="icon"][data-offline]', copy);
   if (icon) {
     icon.href = icon.dataset.offline;

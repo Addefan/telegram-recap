@@ -55,6 +55,10 @@ function show(n) {
     end ? phrase("Сначала", "Start over") : phrase("Дальше", "Next"),
   );
   draw();
+  if (!state.seen.has(n)) {
+    state.seen.add(n);
+    if (state.seen.size === length) window.recapGoal?.("stories_complete");
+  }
   if (!reduceMotion()) {
     canvas.animate?.(
       [
@@ -136,6 +140,7 @@ function savePng(event) {
   const animated = isReactionSlide() && !reduceMotion();
   if (animated) state.media.animate(canvas, 0);
   link.href = canvas.toDataURL("image/png");
+  window.recapGoal?.("png_download");
   if (animated) state.media.animate(canvas, state.elapsed);
   setTimeout(() => {
     link.setAttribute("href", "#");
@@ -246,7 +251,7 @@ export function open(summary, art) {
   if (viewer.open || state) close();
 
   setDialogLabels(viewer);
-  state = { summary, art, pages: deck(summary) };
+  state = { summary, art, pages: deck(summary), seen: new Set() };
   viewer.querySelector(".progress").innerHTML = "<i><u></u></i>".repeat(state.pages.length);
   state.meters = viewer.querySelectorAll(".progress u");
   canvas.width = 1080;
@@ -259,6 +264,7 @@ export function open(summary, art) {
     if (isReactionSlide()) draw();
   });
   show(0);
+  window.recapGoal?.("stories_open");
   setPlaying(!reduceMotion());
   get("playbtn").focus({ preventScroll: true });
 
