@@ -87,6 +87,7 @@ function tick(stamp) {
 
 function setPlaying(value) {
   cancelAnimationFrame(raf);
+  if (value && state.elapsed >= duration) show(0);
   state.stamp = performance.now();
   state.playing = value;
   action(
@@ -100,7 +101,6 @@ function setPlaying(value) {
 }
 
 function toggle() {
-  if (!state.playing && state.elapsed >= duration) show(0);
   setPlaying(!state.playing);
 }
 
@@ -174,6 +174,8 @@ function init() {
   });
   viewer.onkeydown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // Let Space activate the focused button, including Next, Close and the music picker.
+    if (e.key === " " && e.target.closest("button")) return;
     const keys = {
       ArrowRight: () => get("next").click(),
       ArrowLeft: () => get("prev").click(),

@@ -1,4 +1,4 @@
-import { $ } from "./dom.js";
+import { $, all } from "./dom.js";
 import { readRecapExport } from "./data/import.js";
 import { sampleChat } from "./data/demo.js";
 import { summarize } from "./data/summary.js";
@@ -54,6 +54,9 @@ function showError(reason) {
 function loading(on) {
   busy = on;
   demo.disabled = input.disabled = on;
+  for (const control of all("#year, #download, .launch, .language", report)) {
+    control.disabled = on;
+  }
   $("#pick span").textContent = on ? words.loading : words.pick;
   $("#pick").setAttribute("aria-busy", String(on));
   if (on) {
@@ -98,7 +101,8 @@ async function load(file, sample = false) {
     if (request !== generation) return;
     const source = sample ? sampleChat(language()) : await readRecapExport(file, language());
     if (request !== generation) return;
-    showPeriod(source, sample, "all");
+    await showPeriod(source, sample, "all");
+    if (request !== generation) return;
     window.recapGoal?.(sample ? "demo_open" : "archive_loaded");
   } catch (reason) {
     if (request !== generation) return;
@@ -109,16 +113,18 @@ async function load(file, sample = false) {
   }
 }
 
-function showPeriod(source, sample, period) {
-  const stats = summarize(source, period, language());
+async function showPeriod(source, sample, period) {
+  const request = generation;
+  const stats = await summarize(source, period, language());
+  if (request !== generation) return;
   display({ stats, source, sample, period });
 }
 
-function switchReport(view) {
+async function switchReport(view) {
   if (busy) return;
   const restore = captureSelection(report);
   changeLanguage(languageSwitch);
-  if (view.sample) showPeriod(sampleChat(language()), true, view.period);
+  if (view.sample) await showPeriod(sampleChat(language()), true, view.period);
   else display(view);
   restore();
 }
@@ -142,12 +148,18 @@ function display(view) {
     year.add(new Option(words.all, "all"));
     stats.years.forEach((value) => year.add(new Option(value, value)));
     year.value = period;
-    year.onchange = () => {
+    year.onchange = async () => {
+      const request = ++generation;
+      loading(true);
       try {
-        showPeriod(source, sample, year.value);
+        await showPeriod(source, sample, year.value);
+        if (request === generation) $("#year", report).focus({ preventScroll: true });
       } catch (reason) {
+        if (request !== generation) return;
         year.value = period;
         showError(reason);
+      } finally {
+        if (request === generation) loading(false);
       }
     };
   }

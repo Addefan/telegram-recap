@@ -1,4 +1,4 @@
-import { clean, token } from "./fields.js";
+import { clean, numeric, token } from "./fields.js";
 
 // Paths are not sticker identities. Independent files can have different
 // export names. A ZIP reader may pass a key based on the actual file bytes.
@@ -24,7 +24,7 @@ export function countReactions(row, author, totals, ranking) {
   for (const r of row.reactions) {
     if (!r || typeof r !== "object") continue;
     const recent = Array.isArray(r.recent) ? r.recent : [];
-    const value = r.count == null ? recent.length : Number(r.count);
+    const value = numeric(r.count ?? recent.length);
     if (!Number.isSafeInteger(value) || value <= 0) continue;
     n += value;
     const emoji = emojiOf(r.emoji) || emojiOf(r.emoticon);

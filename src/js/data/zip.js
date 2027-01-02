@@ -45,17 +45,25 @@ export async function catalog(file) {
   let count = u16(tail, p + 10);
   let size = u32(tail, p + 12);
   let offset = u32(tail, p + 16);
-  if (count === 65535 || size === 0xffffffff || offset === 0xffffffff) {
-    const locator = await part(file, start + p - 20, 20);
+  const endRecord = start + p;
+  // 0xffff can be a real count. If the directory ends at the classic end record,
+  // there is no intervening ZIP64 locator to read.
+  if (
+    size === 0xffffffff ||
+    offset === 0xffffffff ||
+    (count === 65535 && offset + size !== endRecord)
+  ) {
+    const locator = await part(file, endRecord - 20, 20);
     check(u32(locator, 0) === 0x07064b50 && !u32(locator, 4) && u32(locator, 16) === 1, "split");
     const large = await part(file, u64(locator, 8), 56);
     check(u32(large, 0) === 0x06064b50 && !u32(large, 16) && !u32(large, 20), "split");
     count = u64(large, 32);
+    check(u64(large, 24) === count, "split");
     size = u64(large, 40);
     offset = u64(large, 48);
   }
   check(size <= 32 * MiB && count <= 200000, "tooMany");
-  check(offset + size <= start + p && size >= 46 * count);
+  check(offset + size <= endRecord && size >= 46 * count);
   const dir = await part(file, offset, size);
   const decoder = new TextDecoder();
   const entries = new Map();

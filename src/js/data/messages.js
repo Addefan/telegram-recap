@@ -14,18 +14,19 @@ const notPersonal = (lang) =>
   );
 
 // The calendar always uses the wall clock in Telegram's date string.
-// Unix timestamps measure elapsed time across changes of UTC offset.
+// Measure elapsed time in milliseconds across changes of UTC offset.
 function timeline(row) {
   const raw = clean(row.date);
   const match = raw.match(
-    /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?$/,
+    /^(\d{4}-\d\d-\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:?\d\d)?)?$/,
   );
   const epoch = token(row.date_unixtime);
-  const unix = /^-?\d{1,12}$/.test(epoch) ? Number(epoch) : null;
+  const unix = /^-?\d{1,12}$/.test(epoch) ? Number(epoch) * 1000 : null;
   if (match) {
-    const [, day, hour, minute, second] = match;
-    const clock = (hour || "00") + ":" + (minute || "00") + ":" + (second || "00");
-    const wall = Date.parse(day + "T" + clock + "Z");
+    const [, day, hour, minute = "00", second = "00", fraction, zone] = match;
+    const ms = fraction ? "." + fraction.slice(0, 3).padEnd(3, "0") : "";
+    const local = day + "T" + (hour ?? "00") + ":" + minute + ":" + second + ms;
+    const wall = Date.parse(local + "Z");
     if (
       !Number.isFinite(wall) ||
       Number(hour) >= 24 ||
@@ -33,8 +34,7 @@ function timeline(row) {
     ) {
       return null;
     }
-    const zoned = /(?:Z|[+-]\d\d:?\d\d)$/.test(raw);
-    const when = unix ?? (zoned ? Date.parse(raw) : wall) / 1000;
+    const when = unix ?? (zone ? Date.parse(local + zone) : wall);
     if (!Number.isFinite(when)) return null;
     return {
       day,
@@ -45,7 +45,8 @@ function timeline(row) {
     };
   }
   if (raw || unix === null) return null;
-  const d = new Date(unix * 1000);
+  const d = new Date(unix);
+  if (d.getUTCFullYear() < 0 || d.getUTCFullYear() > 9999) return null;
   return {
     day: d.toISOString().slice(0, 10),
     hour: d.getUTCHours(),

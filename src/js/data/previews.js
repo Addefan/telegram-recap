@@ -46,47 +46,11 @@ function preview(bytes, video = false) {
   return "data:" + mime + ";base64," + btoa(binary);
 }
 
-function rankReactions(ranks, reactions) {
-  for (const r of reactions) {
-    if (!Array.isArray(r?.recent)) continue;
-    const count = Number(r.count ?? r.recent.length);
-    if (!Number.isSafeInteger(count) || count <= 0) continue;
-    const custom = r.type === "custom_emoji" || (!r.emoji && !r.emoticon && r.document_id);
-    const doc = custom ? archivePath(r.document_id) : "";
-    const key = doc ? "custom:" + doc : String(r.emoji || r.emoticon || "").replace(/\ufe0f/g, "");
-    const seen = new Set();
-    for (const actor of r.recent) {
-      const by = actor?.from_id ?? actor?.actor_id ?? actor?.from ?? actor?.actor;
-      if (!by || seen.has(by) || seen.size >= count) continue;
-      seen.add(by);
-      if (!ranks.has(by) && ranks.size < 2) ranks.set(by, new Map());
-      const rank = ranks.get(by);
-      if (!rank) continue;
-      if (!rank.has(key)) rank.set(key, { doc, count: 0 });
-      rank.get(key).count++;
-    }
-  }
-}
+// Keep archive handles outside serializable chat data. A year change can select entirely
+// different media, but it does not need to compute sticker identities again.
+const archives = new WeakMap();
 
-async function reactionPreviews(zip, ranks) {
-  const images = Object.create(null);
-  for (const rank of ranks.values()) {
-    for (const { doc } of [...rank.values()].sort((a, b) => b.count - a.count).slice(0, 5)) {
-      if (!doc || images[doc] || !/\.(webm|webp|png|jpe?g)$/i.test(doc)) continue;
-      const entry = zip.entries.get(zip.folder + doc);
-      if (!entry || entry.uncompressed > MiB / 4) continue;
-      try {
-        const url = preview(await unpack(zip, entry, MiB / 4), /\.webm$/i.test(doc));
-        if (url) images[doc] = url;
-      } catch {
-        /* Missing reaction media is optional. */
-      }
-    }
-  }
-  return images;
-}
-
-export async function addPreviews(source, zip) {
+export async function indexMedia(source, zip) {
   const data = source?.result && !source.messages ? source.result : source;
   const rows = Array.isArray(data) ? data : data?.messages;
   // Never use URLs supplied by a JSON file as preview media.
@@ -97,14 +61,12 @@ export async function addPreviews(source, zip) {
   }
   if (!Array.isArray(rows)) return;
   const refs = new Map();
-  const ranking = new Map();
-  const ranks = new Map();
+  const stickers = new Map();
   const files = zip?.entries;
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
     delete row.sticker_key;
     if (!files || (row.type && row.type !== "message")) continue;
-    if (Array.isArray(row.reactions)) rankReactions(ranks, row.reactions);
     if (row.media_type !== "sticker") continue;
     const name = archivePath(row.file);
     if (!name) continue;
@@ -113,17 +75,17 @@ export async function addPreviews(source, zip) {
     if (!refs.has(item)) refs.set(item, []);
     refs.get(item).push(row);
   }
-  if (ranks.size) {
-    source.reactionPreviews = data.reactionPreviews = await reactionPreviews(zip, ranks);
-  }
+  if (!zip) return;
+  archives.set(source, { zip, stickers });
   const subtle = globalThis.crypto?.subtle;
   if (!subtle || !refs.size) return;
   // Optional media never makes an otherwise valid export unreadable.
   let budget = 96 * MiB;
   let left = 3000;
   for (const [item, messages] of refs) {
-    if (item.uncompressed > budget || item.packed > 3 * MiB || left <= 0) continue;
-    budget -= Math.max(item.uncompressed, item.packed);
+    const cost = Math.max(item.uncompressed, item.packed);
+    if (cost > budget || item.packed > 3 * MiB || left <= 0) continue;
+    budget -= cost;
     left--;
     let digest;
     try {
@@ -135,30 +97,45 @@ export async function addPreviews(source, zip) {
       "sha256:" +
       Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
     for (const message of messages) message.sticker_key = key;
-    const row = messages[0];
-    const thumbnail = archivePath(row.thumbnail);
-    if (!ranking.has(key)) {
-      ranking.set(key, { count: 0, item, thumb: thumbnail && files.get(zip.folder + thumbnail) });
-    }
-    ranking.get(key).count += messages.length;
-  }
-  const images = {};
-  for (const [key, { item, thumb }] of [...ranking]
-    .sort((a, b) => b[1].count - a[1].count)
-    .slice(0, 4)) {
-    for (const entry of [item, thumb]) {
-      if (!entry || entry.uncompressed > MiB / 2) continue;
-      try {
-        const url = preview(await unpack(zip, entry, MiB / 2));
-        if (url) {
-          images[key] = url;
-          break;
-        }
-      } catch {
-        /* Missing or invalid thumbnail. Keep the sticker's count. */
-      }
+    if (!stickers.has(key)) stickers.set(key, { item });
+    const sticker = stickers.get(key);
+    for (const row of messages) {
+      if (sticker.thumb) break;
+      const thumbnail = archivePath(row.thumbnail);
+      if (thumbnail) sticker.thumb = files.get(zip.folder + thumbnail);
     }
   }
-  source.stickerPreviews = images;
-  if (source !== data) data.stickerPreviews = images;
+}
+
+async function readPreview(zip, entry, limit, video = false) {
+  if (!entry || entry.uncompressed > limit) return;
+  try {
+    return preview(await unpack(zip, entry, limit), video) || undefined;
+  } catch {
+    // A missing or unreadable preview must not prevent the report from opening.
+  }
+}
+
+// Only decode the four stickers and up to five reactions per person that will be shown.
+export async function loadPreviews(source, stats) {
+  const archive = archives.get(source);
+  if (!archive) return;
+  const { zip, stickers } = archive;
+  for (const sticker of stats.topStickers) {
+    const entry = stickers.get(sticker.key);
+    if (!entry) continue;
+    sticker.preview =
+      (await readPreview(zip, entry.item, MiB / 2)) ||
+      (await readPreview(zip, entry.thumb, MiB / 2));
+  }
+  const images = new Map();
+  for (const reaction of stats.ranks.flat()) {
+    const doc = archivePath(reaction.key);
+    if (!/\.(webm|webp|png|jpe?g)$/i.test(doc)) continue;
+    if (!images.has(doc)) {
+      const entry = zip.entries.get(zip.folder + doc);
+      images.set(doc, await readPreview(zip, entry, MiB / 4, /\.webm$/i.test(doc)));
+    }
+    reaction.preview = images.get(doc);
+  }
 }

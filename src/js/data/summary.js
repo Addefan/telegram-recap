@@ -1,4 +1,5 @@
 import { parseTelegramExport } from "./parser.js";
+import { loadPreviews } from "./previews.js";
 
 const replyLimits = [60, 300, 3600];
 const waveformWidth = 64;
@@ -13,8 +14,9 @@ function waveform(durations) {
 }
 
 // Discard per-message samples, file paths and identifiers before saving a report.
-export function summarize(source, period, lang) {
+export async function summarize(source, period, lang) {
   const stats = parseTelegramExport(source, period, lang);
+  await loadPreviews(source, stats);
   stats.replyCounts = stats.replySamples.map((samples) => samples.length);
   stats.speed = replyLimits.map((limit) =>
     stats.replySamples.map((samples) =>
@@ -23,18 +25,18 @@ export function summarize(source, period, lang) {
   );
   stats.knownVoice = stats.voiceDurations.length;
   stats.voiceBars = waveform(stats.voiceDurations);
-  stats.topStickers = stats.topStickers.map(({ key, count, label, counts }) => ({
+  stats.topStickers = stats.topStickers.map(({ preview, count, label, counts }) => ({
     label,
     count,
     counts,
-    preview: source.stickerPreviews?.[key],
+    preview,
   }));
   stats.ranks = stats.ranks.map((rank) =>
-    rank.map(({ emoji, count, key }) => ({
+    rank.map(({ emoji, count, key, preview }) => ({
       emoji,
       count,
       key: !!key,
-      preview: key ? source.reactionPreviews?.[key] : undefined,
+      preview,
     })),
   );
   for (const key of [
