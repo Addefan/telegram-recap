@@ -57,6 +57,18 @@ test("the local demo keeps the active tab across languages and renders stories",
   assert.equal(await page.locator(".welcome h1").textContent(), "Your year in chat");
 });
 
+test("Space activates the focused story control", async (t) => {
+  const page = await open(t, new URL("../../dist/en/index.html", import.meta.url));
+  await page.locator("#demo").click();
+  await page.locator(".hero .launch").click();
+  await page.keyboard.press("Space");
+  assert.equal(await page.locator("#playbtn").getAttribute("title"), "Pause");
+  await page.locator("#next").press("Space");
+  assert.match(await page.locator("#card").getAttribute("aria-label"), /Your busiest day/);
+  await page.locator("#exit").press("Space");
+  assert.equal(await page.locator("#viewer").isVisible(), false);
+});
+
 test("the mobile cover keeps the story button label in both languages", async (t) => {
   const page = await open(t, new URL("../../dist/index.html", import.meta.url));
   await page.setViewportSize({ width: 390, height: 844 });

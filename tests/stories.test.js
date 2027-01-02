@@ -250,6 +250,19 @@ describe("story viewer", () => {
     assert.equal(get("#save").download, "Telegram-Recap-2026-01.png");
   });
 
+  test("adding music after the last story restarts playback from the cover", () => {
+    const { get, advance } = viewer();
+    for (let i = 1; i < count(summary); i++) get("#next").onclick();
+    advance(10000);
+    assert.equal(get("#playbtn").title, "Resume");
+    const input = get("#local-music");
+    input.files = [new File(["track"], "voice.mp3", { type: "audio/mpeg" })];
+    input.onchange();
+    advance(100);
+    assert.equal(get("#count").textContent, "01 / 04");
+    assert.equal(get("#music").paused, false);
+  });
+
   test("choosing local music resumes playback and closing the viewer releases it", () => {
     const { get } = viewer(true);
     const input = get("#local-music");
