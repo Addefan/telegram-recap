@@ -10,6 +10,7 @@ const { outputFiles } = buildSync({
     metrika: "src/js/metrika.js",
     style: "src/css/style.css",
     guide: "src/css/guide.css",
+    footer: "src/css/site-footer.css",
   },
   bundle: true,
   format: "iife",

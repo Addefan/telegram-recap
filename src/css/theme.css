@@ -3,6 +3,11 @@
   color-scheme: dark;
   --background: #111017;
   --foreground: #fff9ed;
+  --card: #1e1d27;
+  --line: #393744;
+  --soft: #302f3c;
+  --muted: #bcb9c9;
+  --radius: 24px;
   --pink: #ff91ce;
   --lime: #c1fa53;
   --lilac: #beb1ff;

@@ -146,8 +146,8 @@ test("the Pages root serves the original search engine verification files byte f
   }
 });
 
-test("all four public pages isolate the counter and its no-JS fallback", () => {
-  for (const [file, url] of pages) {
+test("public pages offer privacy settings without a tracking fallback that bypasses opt-out", () => {
+  for (const [file] of pages) {
     const html = read(file);
     const scripts = [...html.matchAll(/<script data-public>(.*?)<\/script>/gs)];
     assert.equal(scripts.length, 1);
@@ -155,14 +155,18 @@ test("all four public pages isolate the counter and its no-JS fallback", () => {
       const digest = createHash("sha256").update(scripts[0][1]).digest("base64");
       assert.ok(html.includes("script-src 'sha256-" + digest + "'"));
     }
-    const fallback = html.match(/<noscript data-public><iframe hidden sandbox [^>]*src="([^"]+)"/);
-    assert.equal(new URL(fallback[1], url).href, site + "metrika.html");
+    const footer = html.match(/<footer class="site-credit">([\s\S]+?)<\/footer>/)[1];
+    assert.ok(footer.includes('href="https://github.com/Addefan/telegram-recap"'));
+    assert.ok(footer.includes(">addefan</a>"));
+    assert.ok(footer.includes(file.startsWith("en/") ? "Privacy" : "Конфиденциальность"));
+    assert.ok(!footer.includes("#"));
+    assert.ok(!html.includes("<iframe"));
     assert.ok(html.includes("frame-src 'self'"));
     assert.ok(!html.includes("mc.yandex."));
   }
   const frame = read("metrika.html");
   assert.ok(frame.includes('name="robots" content="noindex,nofollow"'));
-  assert.ok(frame.includes('src="https://mc.yandex.ru/watch/116791630"'));
+  assert.ok(!frame.includes("<noscript"));
 });
 
 test("search discovery and navigation expose only the four public pages", () => {
@@ -248,7 +252,8 @@ test("both offline dictionaries cover the app and preserve interpolation fields"
     .map((path) => fs.readFileSync(join(scripts, path), "utf8"))
     .join("\n");
   const keys = new Set([...code.matchAll(/\bwords\.(\w+)/g)].map((m) => m[1]));
-  for (const [, key] of home.matchAll(/ data-(?:i18n|title|label)="(\w+)"/g)) keys.add(key);
+  const app = fs.readFileSync(join(root, "dist/index.html"), "utf8");
+  for (const [, key] of app.matchAll(/ data-(?:i18n|title|label)="(\w+)"/g)) keys.add(key);
   for (const [lang, dir] of [
     ["en", "en/"],
     ["ru", ""],

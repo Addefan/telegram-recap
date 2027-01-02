@@ -46,7 +46,7 @@ def bundle_assets():
     return json.loads(output)
 
 
-def scripts(bank, code, web=None):
+def scripts(bank, code, site_words, web=None):
     vendor = ASSETS / 'vendor'
     license_text = (vendor/'lottie-web.LICENSE').read_text(encoding='utf-8')
     player = (vendor/'lottie_light_canvas.min.js').read_text(encoding='utf-8')
@@ -55,7 +55,7 @@ def scripts(bank, code, web=None):
     yield f'<script id="emoji-bank" type="application/json">{json.dumps(embedded, ensure_ascii=False)}</script>'
     if web is not None:
         # Language changes reuse the same metadata as direct visits to / and /en/.
-        pages = {lang: seo.page_data(lang=lang) for lang in seo.HOMES}
+        pages = {lang: seo.page_data(lang=lang) | {'footer': site_words[lang]} for lang in seo.HOMES}
         page_json = json.dumps(pages, ensure_ascii=False).replace('<', r'\u003c')
         yield f'<script id="page-data" type="application/json">{page_json}</script>'
         # Fixed same-origin files, independent of the chat. Each stays under 2 MB.
@@ -87,15 +87,6 @@ def switch(lang, guide=False, offline=False):
     return f'<a {attrs} hreflang="{other}" href="{href}">{other.upper()}</a>'
 
 
-def visit_markup(script):
-    # Capture the landing URL before an import or language switch can clear its campaign tags.
-    return (
-        f'<script data-public>{script}</script>\n'
-        '<noscript data-public><iframe hidden sandbox referrerpolicy="no-referrer" '
-        'src="/metrika.html"></iframe></noscript>'
-    )
-
-
 def render(template, values, words):
     source = (SRC/template).read_text(encoding='utf-8')
     page = re.sub(r'@@([A-Z]+)@@', lambda m: values[m[1]], source)
@@ -113,11 +104,17 @@ def build():
     local, web = HERE/'dist', HERE/'pages'
     web.mkdir(exist_ok=True)
     words, guide_words = translations(), translations('guide-')
+    site_words = translations('site-')
     common = {name.upper(): (SRC/f'{name}.html').read_text(encoding='utf-8')
               for name in ['logo', 'symbols', 'report', 'steps']}
     bank = animations()
     bundles = bundle_assets()
-    visit = visit_markup(bundles['visit.js'])
+    footer = (SRC/'site-footer.html').read_text(encoding='utf-8')
+    # Check the stored preference before starting the counter, ahead of the app scripts.
+    site = {
+        'SITEFOOTER': footer + f'<script data-public>{bundles["visit.js"]}</script>',
+        'SITECSS': f'<style data-public>{bundles["footer.css"]}</style>',
+    }
     visit_hash = base64.b64encode(sha256(bundles['visit.js'].encode()).digest()).decode('ascii')
     font_css = '\n'.join(fonts()) + '\n'
     icon = data(ASSETS/'art/icon-64.png')
@@ -128,23 +125,24 @@ def build():
     }
     for out in [local, web]:
         public = out == web
-        bundle = '\n'.join(scripts(bank, bundles['app.js'], web if public else None))
+        bundle = '\n'.join(scripts(bank, bundles['app.js'], site_words, web if public else None))
         for lang, folder in [('ru', out), ('en', out/'en')]:
             folder.mkdir(parents=True, exist_ok=True)
             prefix = '../' if lang == 'en' else ''
+            labels = words[lang] | site_words[lang] if public else words[lang]
             page = render('template.html', {
                 **app, 'LANG': lang, 'SWITCH': switch(lang, offline=not public),
                 'METADATA': seo.metadata(lang=lang) if public else (
                     f'<title>Telegram Recap · {words[lang]["heading"]}</title>\n<meta name="robots" content="noindex,nofollow">'),
                 'SELF': " 'self'" if public else '',
                 'FRAMES': "'self'" if public else "'none'",
-                'VISIT': visit if public else '',
+                **(site if public else {'SITEFOOTER': '', 'SITECSS': ''}),
                 'HELP': 'guide/' if public else '#instructions',
                 'GUIDELINK': '<a class="guide-link" href="guide/" data-i18n="readMore"></a>' if public else '',
                 'SCRIPTS': bundle.replace('@@PREFIX@@', prefix),
                 'ICON': '/favicon.png' if public else icon,
                 'BACKUP': f' data-offline="{icon}"' if public else '',
-            }, words[lang])
+            }, labels)
             assert page.count('<template ') == page.count('</template>') == 1
             if not public:
                 assert not re.search(r'<script[^>]+ src=|href="https?:', page)
@@ -155,9 +153,9 @@ def build():
                 guide = render('guide.html', {
                     **common, 'LANG': lang, 'METADATA': seo.metadata(guide=True, lang=lang),
                     'SWITCH': switch(lang, guide=True), 'ICON': '../' + prefix + 'favicon.png',
-                    'VISIT': visit, 'VISITHASH': visit_hash,
+                    **site, 'VISITHASH': visit_hash,
                     'CSS': font_css + bundles['guide.css'],
-                }, words[lang] | guide_words[lang])
+                }, labels | guide_words[lang])
                 (folder/'guide').mkdir(exist_ok=True)
                 (folder/'guide/index.html').write_text(guide, encoding='utf-8')
                 image = f'recap-{lang}.png'

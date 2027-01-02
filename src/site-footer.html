@@ -1,0 +1,29 @@
+<div id="site-footer" data-public>
+ <footer class="site-credit">
+  <span><span data-i18n="projectBy"></span> <a href="https://github.com/Addefan/telegram-recap" target="_blank" rel="noopener noreferrer" data-title="sourceTitle">addefan</a></span>
+  <span class="privacy-action" hidden>
+   <span aria-hidden="true">·</span>
+   <button id="privacy-open" type="button" aria-haspopup="dialog" aria-controls="privacy-dialog" data-i18n="privacyTitle"></button>
+  </span>
+ </footer>
+ <dialog id="privacy-dialog" aria-labelledby="privacy-title">
+  <div class="privacy-panel">
+   <button id="privacy-close" type="button" data-label="close">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+     <path d="M5 5L19 19M19 5L5 19"/>
+    </svg>
+   </button>
+   <h2 id="privacy-title" data-i18n="privacyTitle"></h2>
+   <p data-i18n="visitData"></p>
+   <p data-i18n="chatData"></p>
+   <label class="privacy-choice">
+    <input id="allow-metrica" type="checkbox" checked autocomplete="off" aria-describedby="privacy-hint">
+    <span data-i18n="allowMetrica"></span>
+   </label>
+   <small id="privacy-hint" aria-live="polite">
+    <span data-i18n="rememberChoice"></span>
+    <span hidden data-i18n="temporaryChoice"></span>
+   </small>
+  </div>
+ </dialog>
+</div>

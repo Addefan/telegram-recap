@@ -1,0 +1,180 @@
+/* Only the public pages have these controls. Keep the footer in the page flow. */
+body:has(> #upload:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#upload {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+#upload .privacy {
+  padding-bottom: 0;
+}
+
+/* The 40px footer controls already leave space above the credit text. */
+#report > footer {
+  padding-bottom: 18px;
+}
+
+.site-credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  padding: 0 8px max(16px, env(safe-area-inset-bottom));
+  font:
+    500 14px/1.35 Onest,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+}
+
+.site-credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--foreground);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.privacy-action:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#privacy-open,
+#privacy-close {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+
+#privacy-open {
+  color: var(--lilac);
+  min-height: 40px;
+}
+
+.site-credit a:hover,
+#privacy-open:hover {
+  color: var(--pink);
+}
+
+html:has(#privacy-dialog[open]) {
+  overflow: hidden;
+}
+
+#privacy-dialog {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin: auto;
+  width: min(520px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 0;
+  font:
+    480 16px/1.45 Onest,
+    sans-serif;
+  letter-spacing: -0.012em;
+}
+
+#privacy-dialog::backdrop {
+  background: #090812d9;
+  backdrop-filter: blur(16px);
+}
+
+#privacy-dialog[open] {
+  display: block;
+}
+
+.privacy-panel {
+  position: relative;
+  padding: clamp(20px, 5vw, 28px);
+}
+
+#privacy-title {
+  margin: 0 0 18px;
+  padding-right: 36px;
+  overflow-wrap: anywhere;
+  font:
+    520 clamp(15px, 7vw - 8px, 24px) / 1.2 Unbounded,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+
+#privacy-close {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: clamp(14px, 4vw, 26px);
+  right: clamp(14px, 4vw, 26px);
+  width: 36px;
+  height: 36px;
+  color: inherit;
+  background: var(--soft);
+  border-radius: 50%;
+}
+
+#privacy-close:hover {
+  background: var(--line);
+}
+
+#privacy-dialog p {
+  margin: 12px 0;
+  color: inherit;
+}
+
+.privacy-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-block: 4px;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+#allow-metrica {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--pink);
+  cursor: pointer;
+}
+
+#privacy-hint {
+  display: block;
+  padding-left: 29px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#privacy-open:focus-visible {
+  outline: 3px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+#privacy-dialog :focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 3px;
+}
+
+@media (max-width: 650px) {
+  .site-credit {
+    font-size: clamp(12px, 3.55vw, 14px);
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}

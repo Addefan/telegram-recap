@@ -23,7 +23,6 @@ a:focus-visible {
 }
 
 .mast,
-footer,
 .brand,
 .primary,
 nav,
@@ -53,13 +52,9 @@ nav a {
   flex-shrink: 0;
 }
 
-nav,
-footer {
+nav {
   font-weight: 560;
   font-size: 16px;
-}
-
-nav {
   --gap: 18px;
   gap: var(--gap);
   line-height: 1.2;
@@ -95,7 +90,7 @@ a:hover {
 }
 
 main,
-footer {
+#site-footer {
   max-width: 740px;
   margin-inline: auto;
 }
@@ -184,18 +179,16 @@ li::marker {
   flex-shrink: 0;
 }
 
-#faq,
-footer {
+#faq {
   padding: 42px 0 0;
   margin-top: 48px;
   border-top: 1px solid #393744;
 }
 
-footer {
-  padding: 28px 0 44px;
-  color: var(--lilac);
-  gap: 16px;
-  flex-wrap: wrap;
+#site-footer {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid #393744;
 }
 
 @media (max-width: 600px) {
@@ -213,8 +206,7 @@ footer {
     gap: 5px;
   }
 
-  nav,
-  footer {
+  nav {
     font-size: 14px;
   }
 

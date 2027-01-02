@@ -162,6 +162,86 @@ async function publicSite(t, options = {}) {
   return { page: await context.newPage(), requests };
 }
 
+test("the footer shares the Metrica setting across languages, reports, reloads and tabs", async (t) => {
+  const { page, requests } = await publicSite(t, { viewport: { width: 320, height: 568 } });
+  await page.goto(site);
+  const toggle = page.locator("#allow-metrica");
+  const counter = page.locator("iframe[data-public]");
+  const action = page.locator("#privacy-open");
+  const footer = page.locator(".site-credit");
+  assert.equal(
+    (await footer.innerText()).replace(/\s+/g, " "),
+    "Проект от addefan · Конфиденциальность",
+  );
+  assert.equal(
+    await footer.locator("a").getAttribute("href"),
+    "https://github.com/Addefan/telegram-recap",
+  );
+  assert.ok(await page.locator("html").evaluate((root) => root.scrollHeight <= root.clientHeight));
+  assert.deepEqual(requests, [tag]);
+  await action.click();
+  const colors = await page.evaluate(() => {
+    const background = (selector) =>
+      globalThis.getComputedStyle(globalThis.document.querySelector(selector)).backgroundColor;
+    return [background("#privacy-dialog"), background("#instructions > div")];
+  });
+  assert.equal(colors[0], colors[1]);
+  assert.ok(await toggle.isChecked());
+  await toggle.uncheck();
+  assert.equal(await counter.count(), 0);
+  assert.equal(await page.evaluate(() => typeof globalThis.recapGoal), "undefined");
+  await page.keyboard.press("Escape");
+  await page.locator(".mast .language").click();
+  assert.equal(await action.textContent(), "Privacy");
+  await page.locator("#demo").click();
+  await action.click();
+  assert.ok(await page.getByRole("dialog", { name: "Privacy" }).isVisible());
+  assert.equal(await toggle.isChecked(), false);
+  await page.locator("#privacy-close").click();
+  await page.reload();
+  assert.equal(await counter.count(), 0);
+
+  const guide = await page.context().newPage();
+  await guide.goto(site + "guide/");
+  await guide.goto(site + "en/guide/");
+  await guide.locator("#privacy-open").click();
+  const guideToggle = guide.locator("#allow-metrica");
+  assert.equal(await guideToggle.isChecked(), false);
+  assert.deepEqual(requests, [tag]);
+  await guideToggle.check();
+  await counter.waitFor({ state: "attached" });
+  assert.ok(await toggle.isChecked());
+  await page.locator("#demo").click();
+  await page.locator("#report").waitFor();
+  await checkGoals(page, ["demo_open"]);
+  await guideToggle.uncheck();
+  await counter.waitFor({ state: "detached" });
+  assert.equal(await toggle.isChecked(), false);
+});
+
+test("blocking storage still allows opting out on the current page", async (t) => {
+  const { page } = await publicSite(t);
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, "localStorage", {
+      get() {
+        throw new Error("Storage disabled");
+      },
+    });
+  });
+  await page.goto(site + "en/");
+  await page.locator("#privacy-open").click();
+  await page.locator("#allow-metrica").uncheck();
+  assert.equal(await page.locator("iframe[data-public]").count(), 0);
+  assert.match(await page.locator("#privacy-hint").innerText(), /until you reload/);
+});
+
+test("without JavaScript there is no tracking pixel that could bypass opt-out", async (t) => {
+  const { page, requests } = await publicSite(t, { javaScriptEnabled: false });
+  await page.goto(site);
+  await page.goto(site + "guide/");
+  assert.deepEqual(requests, []);
+});
+
 test("the public counter is isolated and blocking it does not break imports or offline reports", async (t) => {
   const { page, requests } = await publicSite(t);
   await page.goto(site + "?utm_source=test&utm_medium=link&private=secret#secret", {
@@ -193,6 +273,8 @@ test("the public counter is isolated and blocking it does not break imports or o
   const html = await readFile(file, "utf8");
   assert.ok(html.includes("frame-src 'none'"));
   assert.ok(!/PRIVATE_CHAT|mc\.yandex\.|116791630|metrika\.html|visit\.js|<iframe/i.test(html));
+  assert.ok(!/allow-metrica|privacy-dialog|localStorage|id="site-footer"/.test(html));
+  assert.ok(!/reachGoal|connectGoals|recap:ready/.test(html));
   const saved = await open(t, pathToFileURL(file));
   assert.equal(await saved.locator(".hero h1").textContent(), "Jo x Sam");
 });

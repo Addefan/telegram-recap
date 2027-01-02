@@ -13,6 +13,7 @@ export function initializeLocale() {
   const metadata = $("#page-data");
   if (metadata) {
     pages = JSON.parse(metadata.textContent);
+    for (const lang of Object.keys(pages)) Object.assign(languages[lang], pages[lang].footer);
     metadata.remove(); // Keep public metadata out of the offline report snapshot.
   }
 }
@@ -69,4 +70,5 @@ export function changeLanguage(languageSwitch) {
   translate($("#upload"));
   translate($("#instructions"));
   translate($("#drop"));
+  if (pages) translate($("#site-footer"));
 }

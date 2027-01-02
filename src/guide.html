@@ -9,9 +9,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@VISITHASH@@'; frame-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" sizes="64x64" href="@@ICON@@">
 <style>@@CSS@@</style>
+@@SITECSS@@
 </head>
 <body>
-@@VISIT@@
 <header class="mast">
  <a class="brand" href="../" aria-label="{{home}}">@@LOGO@@Telegram Recap</a>
  <nav>
@@ -49,9 +49,6 @@
   <p>{{guideShareAnswer}}</p>
  </section>
 </main>
-<footer>
- <a href="../">{{guideBack}}</a>
- <a href="https://github.com/Addefan/telegram-recap">{{guideSource}}</a>
-</footer>
+@@SITEFOOTER@@
 </body>
 </html>

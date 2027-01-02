@@ -1,0 +1,10 @@
+{
+  "projectBy": "A project by",
+  "sourceTitle": "Source code on GitHub",
+  "privacyTitle": "Privacy",
+  "visitData": "Yandex Metrica counts visits and actions such as opening the demo, importing an archive and downloading a report. It receives the public page URL, campaign tags, the referring domain and information about your browser and device.",
+  "chatData": "Metrica cannot access your files, participants’ names or chat statistics. Session Replay is off.",
+  "allowMetrica": "Allow Yandex Metrica",
+  "rememberChoice": "Your browser will remember your choice for this site.",
+  "temporaryChoice": "Your browser couldn’t save this choice. It applies until you reload the page."
+}

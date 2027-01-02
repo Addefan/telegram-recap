@@ -13,10 +13,8 @@
   "guideReplyAnswer": "Telegram Recap measures the time from one person’s last message to the other person’s first reply. If someone messages you at 12:00 and again at 12:03, and you reply at 12:04, your reply time is one minute. A gap of more than six hours starts a new conversation and doesn’t count toward reply time.",
   "guideMedian": "The recap shows the median reply time. For example, if you replied in 10 seconds, 40 seconds and 5 minutes, the median is 40 seconds.",
   "guidePrivacy": "Who can see my chat?",
-  "guideAnalytics": "The home page and this guide use Yandex Metrica to count visits and identify traffic sources. Session Replay is off. The counter cannot read your chat or results. Downloaded reports contain no counter.",
+  "guideAnalytics": "Yandex Metrica counts visits and identifies traffic sources. Session Replay is off. To opt out, open <b>Privacy</b> at the bottom of the page and uncheck <b>Allow Yandex Metrica</b>.",
   "guidePrivacyAnswer": "Your browser processes the archive on your device. Telegram Recap never sends your messages or media to a server. Your report has no public link. Click the logo or select <b>Another chat</b> to go back to the file picker.",
   "guideShare": "How do I share my recap?",
-  "guideShareAnswer": "In stories, select <b>PNG</b> to save the current card. Choose <b>Download recap</b> to save an interactive HTML report that works offline. It includes both names, statistics and available previews. Review it before sharing.",
-  "guideBack": "Back to Telegram Recap",
-  "guideSource": "Source code"
+  "guideShareAnswer": "In stories, select <b>PNG</b> to save the current card. Choose <b>Download recap</b> to save an interactive HTML report that works offline. It includes both names, statistics and available previews. Review it before sharing."
 }

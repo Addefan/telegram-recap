@@ -32,6 +32,8 @@ Your browser reads the archive and calculates the recap on your device. It keeps
 
 The public home page and guide use Yandex Metrica to count visits and identify traffic sources. The counter runs in a sandboxed frame with Session Replay disabled. It receives the public page URL, campaign tags and the referring site's origin when available. It cannot read your archive or report. The offline app and downloaded reports contain no counter.
 
+Metrica is on by default. To turn it off, open **Privacy** in the footer and uncheck **Allow Yandex Metrica**. The counter stops immediately. If your browser allows local storage, it remembers your choice across tabs and visits. Turning it off cannot undo a visit already counted.
+
 Review the report before sharing. The downloaded HTML includes both names, statistics and available previews. It leaves out message text, the original archive and your music. The website URL opens the app without your personal results.
 
 ## How totals are calculated
