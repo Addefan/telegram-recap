@@ -1,6 +1,6 @@
 import { recapError } from "./fields.js";
 import { catalog, MiB, unpack, ZipError } from "./zip.js";
-import { addPreviews } from "./previews.js";
+import { indexMedia } from "./previews.js";
 
 const jsonLimit = 64 * MiB;
 const messages = {
@@ -74,6 +74,6 @@ export async function readRecapExport(file, lang = "ru") {
   } catch {
     throw issue("invalid");
   }
-  await addPreviews(source, zip);
+  await indexMedia(source, zip);
   return source;
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateRawSync, crc32 } from "node:zlib";
 import { readRecapExport } from "../src/js/data/import.js";
+import { summarize } from "../src/js/data/summary.js";
 
 const read = (bytes, name = "экспорт.zip") => readRecapExport(new File([bytes], name));
 const json = {
@@ -17,6 +18,21 @@ function fixture(kind) {
     "base64",
   );
   switch (kind) {
+    case "periods":
+      source.messages = [];
+      for (let i = 1; i <= 6; i++) {
+        const file = "media/" + i + ".png";
+        files.set(base + file, Buffer.concat([png, Buffer.of(i)]));
+        source.messages.push({
+          from: i % 2 ? "A" : "B",
+          date: i === 6 ? "2026-01-01" : "2025-01-01",
+          media_type: "sticker",
+          file,
+          reactions: [{ type: "custom_emoji", document_id: file, recent: [{ from: "A" }] }],
+        });
+      }
+      files.set(base + "result.json", JSON.stringify(source));
+      break;
     case "missing":
       files.set("other.txt", "hello");
       break;
@@ -25,6 +41,8 @@ function fixture(kind) {
       files.set("b/result.json", "{}");
       break;
     case "reactions": {
+      Object.assign(source.messages[0], { from: "someone", date: "2026-01-01" });
+      source.messages.push({ from: "another", date: "2026-01-01" });
       const webm = Buffer.from(
         "1a45dfa39f4282847765626d2ad7b1830f42404489880000000000000000565f565039",
         "hex",
@@ -42,7 +60,7 @@ function fixture(kind) {
       source.messages[0].reactions = [
         reaction("long.webm"),
         reaction("invalid.webm"),
-        reaction("poster.png"),
+        reaction("./poster.png"),
       ];
       for (let i = 1; i <= 6; i++) {
         files.set(base + "preview" + i + ".png", png);
@@ -67,6 +85,10 @@ function fixture(kind) {
       ]) {
         source.messages.push({ type: "message", media_type: "sticker", file, thumbnail });
       }
+      source.messages.forEach((row, i) => {
+        row.date = "2026-01-01";
+        row.from = i % 2 ? "A" : "B";
+      });
     // Falls through to also include the chat JSON.
     default:
       files.set(base + "result.json", "\ufeff" + JSON.stringify(source));
@@ -135,6 +157,20 @@ function fixture(kind) {
   }
   return Buffer.concat([...sections, end, comment]);
 }
+test("ZIP previews follow the selected year's rankings, even outside the all-time top", async () => {
+  const source = await read(fixture("periods"));
+  const all = await summarize(source, "all");
+  assert.equal(all.topStickers.length, 4);
+  assert.equal(all.ranks[0].length, 5);
+  const year = await summarize(source, "2026");
+  const image = year.topStickers[0].preview;
+  assert.match(image, /^data:image\/png/);
+  assert.equal(year.ranks[0][0].preview, image);
+  assert.ok(!JSON.stringify(all).includes(image));
+  assert.ok(!JSON.stringify(year).includes("media/"));
+  assert.equal(Buffer.from(image.split(",")[1], "base64").at(-1), 6);
+});
+
 test("read JSON, ZIP, ZIP64 and previews with size and file checks", async () => {
   assert.deepEqual(await read("\ufeff" + JSON.stringify(json), "result.JSON"), json);
   assert.deepEqual(
@@ -148,12 +184,12 @@ test("read JSON, ZIP, ZIP64 and previews with size and file checks", async () =>
     ),
     { messages: [{}] },
   );
-  const reactions = (await read(fixture("reactions"))).reactionPreviews;
-  assert.deepEqual(Object.keys(reactions), [
-    "poster.png",
-    ...Array.from({ length: 5 }, (_, i) => "preview" + (i + 1) + ".png"),
-  ]);
-  assert.ok(Object.values(reactions).every((url) => url.startsWith("data:image/png;base64,")));
+  const reactions = await summarize(await read(fixture("reactions")));
+  const urls = reactions.ranks.flat().map((entry) => entry.preview);
+  assert.deepEqual(urls.slice(0, 2), [undefined, undefined]);
+  assert.equal(urls.length, 8);
+  assert.ok(urls.slice(2).every((url) => url.startsWith("data:image/png;base64,")));
+  assert.doesNotMatch(JSON.stringify(reactions), /invalid\.invalid|\.webm|\.png/);
   await assert.rejects(read("abc", "bad.json"), /JSON/);
   await assert.rejects(read("", "chat.json"), /пуст/);
   await assert.rejects(read("hello", "messages.html"), /result.json/);
@@ -176,13 +212,15 @@ test("read JSON, ZIP, ZIP64 and previews with size and file checks", async () =>
   await assert.rejects(read(patched(8, 1, 2)), /паролем/);
   await assert.rejects(read(patched(10, 12, 2)), /сжатие ZIP/);
   const sample = fixture("media");
-  const { messages: r, stickerPreviews: imgs } = await read(sample);
+  const source = await read(sample);
+  const r = source.messages;
+  const { topStickers } = await summarize(source);
   assert.equal(r[0].sticker_key, r[1].sticker_key);
   assert.equal(r[1].sticker_key, r[2].sticker_key);
   assert.match(r[1].sticker_key, /^sha256:[0-9a-f]{64}$/);
-  assert.match(imgs[r[0].sticker_key], /^data:image\/png/);
-  assert.match(imgs[r[3].sticker_key], /^data:image\/jpeg/);
-  assert.equal(Object.keys(imgs).length, 2);
+  assert.match(topStickers[0].preview, /^data:image\/png/);
+  assert.match(topStickers[1].preview, /^data:image\/jpeg/);
+  assert.equal(topStickers.filter((s) => s.preview).length, 2);
   assert.equal(r[5].sticker_key, undefined);
   const prev = Object.getOwnPropertyDescriptor(globalThis, "crypto");
   try {
