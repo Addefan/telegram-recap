@@ -118,6 +118,44 @@ test("UTC wall-clock for display and Unix time for durations", () => {
   assert.equal(fallback.year, "1970");
 });
 
+test("fractional timestamps keep real gaps, including the six-hour cutoff", () => {
+  for (const zone of ["", "Z", "+03:00"]) {
+    const data = parse(
+      dialog(
+        entry("A", "00:00:00.500" + zone),
+        entry("B", "00:00:11.000" + zone),
+        entry("A", "00:00:11.250" + zone),
+        entry("B", "06:00:11.251" + zone),
+      ),
+    );
+    assert.deepEqual(data.replies, [10.5, 0.25]);
+    assert.equal(data.simultaneous, 0);
+    assert.equal(data.medianReply, 5);
+    assert.deepEqual(data.medians, [0, 11]);
+    assert.deepEqual(data.firstStarts, [1, 1]);
+  }
+});
+
+test("a clock change can reverse calendar dates but not the displayed date range", () => {
+  const stats = parse(dialog(m("A", "2026-01-01T00:15:00+02:00"), m("B", "2025-12-31T23:30:00Z")));
+  assert.equal(formatDate(stats.startDate), "31 декабря 2025");
+  assert.equal(formatDate(stats.endDate), "1 января 2026");
+  assert.deepEqual(stats.replySamples, [[], [4500]]);
+  assert.deepEqual(stats.firstStarts, [1, 0]);
+});
+
+test("Unix values outside the four-digit calendar do not break a valid chat", () => {
+  const stats = parse(
+    dialog(
+      ...sameSecond.messages,
+      m("C", undefined, { date_unixtime: "999999999999" }),
+      m("A", undefined, { date_unixtime: "-999999999999" }),
+    ),
+  );
+  assert.equal(stats.total, 2);
+  assert.deepEqual(stats.years, ["2026"]);
+});
+
 test("bursts use the last message, exactly six hours is still a reply", () => {
   const s = parse(
     dialog(
@@ -135,6 +173,22 @@ test("bursts use the last message, exactly six hours is still a reply", () => {
   assert.equal(s.medians[0], 10806);
   assert.equal(s.medians[1], 5);
   assert.equal(parse(dialog(entry("A", "00:00:00"), entry("B", "06:00:01"))).medianReply, null);
+});
+
+test("malformed optional numbers cannot discard the chat or create zero-height voice bars", () => {
+  const data = parse(
+    dialog(
+      entry("A", "09:00:00", {
+        media_type: "voice_message",
+        duration_seconds: { toString: null },
+        reactions: [{ count: { toString: null } }, { count: true }, { count: "2" }],
+      }),
+      entry("B", "09:01:00", { media_type: "voice_message", duration_seconds: 0.1 }),
+    ),
+  );
+  assert.equal(data.reactionTotal, 2);
+  assert.equal(data.voices, 2);
+  assert.deepEqual(data.voiceDurations, []);
 });
 
 test("only voice recordings contribute voice duration", () => {

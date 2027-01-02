@@ -13,3 +13,6 @@ export const clean = (value) =>
 
 export const token = (value) =>
   typeof value === "number" && Number.isSafeInteger(value) ? String(value) : clean(value);
+
+export const numeric = (value) =>
+  typeof value === "number" || typeof value === "string" ? Number(value) : NaN;

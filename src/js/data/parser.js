@@ -1,4 +1,5 @@
 import { prepareMessages } from "./messages.js";
+import { numeric } from "./fields.js";
 import { stickerId, emojiOf, countReactions } from "./emoji.js";
 
 const HOUR = 3600;
@@ -30,6 +31,12 @@ export function formatDate(d, includeYear = true, lang = "ru") {
 // number of records and preserve the original order of the samples.
 function median(samples) {
   if (!samples.length) return null;
+  // Telegram normally supplies whole seconds. Fractional gaps need millisecond precision
+  // until the final rounding and cannot be used as histogram indices.
+  if (!samples.every(Number.isInteger)) {
+    const ms = Uint32Array.from(samples, (s) => Math.round(s * 1000)).sort();
+    return Math.round((ms[Math.floor((ms.length - 1) / 2)] + ms[Math.floor(ms.length / 2)]) / 2000);
+  }
   const bins = new Uint32Array(GAP + 1);
   for (const seconds of samples) bins[seconds]++;
   const half = samples.length / 2;
@@ -71,8 +78,8 @@ export function parseTelegramExport(source, period = "all", lang = "ru") {
     author,
     period: selectedPeriod,
   } = prepareMessages(source, period, lang);
-  const startDate = new Date(selected[0].wall);
-  const endDate = new Date(selected[selected.length - 1].wall);
+  let firstWall = Infinity;
+  let lastWall = -Infinity;
   const counts = pair();
   const firstStarts = pair();
   const firstByDay = pair();
@@ -103,6 +110,8 @@ export function parseTelegramExport(source, period = "all", lang = "ru") {
 
   for (const current of selected) {
     const { row, day, hour, when, timed, person } = current;
+    firstWall = Math.min(firstWall, current.wall);
+    lastWall = Math.max(lastWall, current.wall);
     const i = person.index;
     const type = row.media_type;
     counts[i]++;
@@ -120,7 +129,7 @@ export function parseTelegramExport(source, period = "all", lang = "ru") {
       hours[hour][i]++;
       if (hour < 6) nightMessages++;
     }
-    const gap = previous ? when - previous.when : Infinity;
+    const gap = previous ? (when - previous.when) / 1000 : Infinity;
     if (!previous || gap > GAP) firstStarts[i]++;
     if (gap > 0) prevMatched = false;
     if (previous && timed && previous.timed && i !== previous.person.index && gap <= GAP) {
@@ -149,9 +158,9 @@ export function parseTelegramExport(source, period = "all", lang = "ru") {
       }
     } else if (type === "voice_message") {
       media[2][i]++;
-      const duration = Number(row.duration_seconds);
-      if (Number.isFinite(duration) && duration > 0 && duration <= DAY) {
-        const seconds = Math.round(duration);
+      const duration = numeric(row.duration_seconds);
+      const seconds = Math.round(duration);
+      if (seconds > 0 && duration <= DAY) {
         voiceDurations.push(seconds);
         voiceSecondsBy[i] += seconds;
         longestVoice = Math.max(longestVoice, seconds);
@@ -178,8 +187,8 @@ export function parseTelegramExport(source, period = "all", lang = "ru") {
     total: selected.length,
     counts,
     activeDays: daily.length,
-    startDate,
-    endDate,
+    startDate: new Date(firstWall),
+    endDate: new Date(lastWall),
     firstStarts,
     firstByDay,
     months: month,
