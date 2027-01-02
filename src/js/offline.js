@@ -37,7 +37,8 @@ export function offlinePage() {
 }
 
 export function download(skeleton, stats) {
-  const safe = JSON.stringify(stats)
+  // The period picker belongs to the live archive. Even the list of other years is private.
+  const safe = JSON.stringify({ ...stats, years: undefined })
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026");

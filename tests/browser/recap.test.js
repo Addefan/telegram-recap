@@ -235,6 +235,26 @@ test("blocking storage still allows opting out on the current page", async (t) =
   assert.match(await page.locator("#privacy-hint").innerText(), /until you reload/);
 });
 
+test("a failed preference write keeps the counter off when a cached page returns", async (t) => {
+  const { page, requests } = await publicSite(t);
+  await page.addInitScript(() => {
+    globalThis.Storage.prototype.setItem = () => {
+      throw new Error("Quota exceeded");
+    };
+  });
+  await page.goto(site + "en/");
+  await page.locator("#privacy-open").click();
+  const toggle = page.locator("#allow-metrica");
+  await toggle.uncheck();
+  await page.evaluate(() => {
+    globalThis.dispatchEvent(new globalThis.PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  assert.equal(await toggle.isChecked(), false);
+  assert.equal(await page.locator("iframe[data-public]").count(), 0);
+  assert.match(await page.locator("#privacy-hint").innerText(), /until you reload/);
+  assert.deepEqual(requests, [tag]);
+});
+
 test("without JavaScript there is no tracking pixel that could bypass opt-out", async (t) => {
   const { page, requests } = await publicSite(t, { javaScriptEnabled: false });
   await page.goto(site);
@@ -395,4 +415,27 @@ test("a downloaded report works in a fresh offline browser context without chat 
   await saved.locator(".hero .launch").click();
   await saved.keyboard.press("ArrowRight");
   assert.match(await saved.locator("#card").getAttribute("aria-label"), /Медианное время ответа/);
+});
+
+test("a saved year omits the archive's other years and can be reopened offline", async (t) => {
+  const page = await open(t, new URL("../../dist/en/index.html", import.meta.url));
+  await loadChat(page, [
+    { from: "Jo", date: "2019-12-31T23:59:59" },
+    { from: "Jo", date: "2025-01-03T08:00:00" },
+    { from: "Sam", date: "2025-01-03T08:00:10" },
+  ]);
+  await page.locator("#year").selectOption("2025");
+  const download = page.waitForEvent("download");
+  await page.locator("#download").click();
+  const report = await download;
+  const file = (await report.path()) + ".html";
+  await report.saveAs(file);
+  const html = await readFile(file, "utf8");
+  const payload = html.match(/<script id="payload" type="application\/json">(.*?)<\/script>/s)[1];
+  assert.doesNotMatch(payload, /2019/);
+  assert.equal(JSON.parse(payload).total, 2);
+  assert.equal(await page.locator("#year option").count(), 3);
+  const saved = await open(t, pathToFileURL(file));
+  assert.equal(await saved.locator("#year").isVisible(), false);
+  assert.equal(await saved.locator(".kpis strong").first().textContent(), "2");
 });

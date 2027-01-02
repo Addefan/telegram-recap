@@ -6,6 +6,7 @@ const toggle = document.querySelector("#allow-metrica");
 const hint = document.querySelector("#privacy-hint");
 let counter;
 let disconnectGoals;
+let temporaryOptOut = false;
 
 // Capture the public landing URL before a language switch or an import changes it.
 function counterSource() {
@@ -63,6 +64,8 @@ function showStorageStatus(saved) {
 }
 
 function restoreChoice() {
+  // Storage may remain readable after a failed write. Its old value cannot undo this opt-out.
+  if (temporaryOptOut) return;
   let enabled = toggle.checked;
   try {
     enabled = localStorage.getItem(preference) !== "off";
@@ -74,11 +77,13 @@ function restoreChoice() {
 }
 
 toggle.onchange = () => {
+  temporaryOptOut = false;
   setEnabled(toggle.checked);
   try {
     localStorage.setItem(preference, toggle.checked ? "on" : "off");
     showStorageStatus(true);
   } catch {
+    temporaryOptOut = !toggle.checked;
     showStorageStatus(false);
   }
 };
