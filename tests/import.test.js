@@ -18,6 +18,10 @@ function fixture(kind) {
     "base64",
   );
   switch (kind) {
+    case "maxClassic":
+      for (let i = 0; i < 65534; i++) files.set(i + "/", "");
+      files.set("result.json", JSON.stringify(source));
+      break;
     case "periods":
       source.messages = [];
       for (let i = 1; i <= 6; i++) {
@@ -93,7 +97,7 @@ function fixture(kind) {
     default:
       files.set(base + "result.json", "\ufeff" + JSON.stringify(source));
   }
-  const stored = kind === "stored";
+  const stored = kind === "stored" || kind === "maxClassic";
   const large = kind === "z64";
   const local = [];
   const dir = [];
@@ -157,6 +161,11 @@ function fixture(kind) {
   }
   return Buffer.concat([...sections, end, comment]);
 }
+
+test("a classic ZIP can have exactly 65,535 entries without a ZIP64 locator", async () => {
+  assert.deepEqual(await read(fixture("maxClassic")), json);
+});
+
 test("ZIP previews follow the selected year's rankings, even outside the all-time top", async () => {
   const source = await read(fixture("periods"));
   const all = await summarize(source, "all");
@@ -200,6 +209,9 @@ test("read JSON, ZIP, ZIP64 and previews with size and file checks", async () =>
   for (const kind of ["stored", "deflate", "z64"]) {
     assert.deepEqual(await read(fixture(kind)), json);
   }
+  const split = fixture("z64");
+  split.writeUInt32LE(0, split.indexOf(Buffer.from([0x50, 0x4b, 6, 6])) + 24);
+  await assert.rejects(read(split), /цельный ZIP/);
   const patched = (off, value, size = 4) => {
     const raw = fixture("deflate");
     const at = raw.indexOf(Buffer.from([0x50, 0x4b, 1, 2]));
