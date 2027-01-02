@@ -178,6 +178,36 @@ footer .ic {
   }
 }
 
+/* Leave room for the period picker on tablets. */
+@media (max-width: 880px) {
+  #year:not([hidden]) ~ button span {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  #report header {
+    gap: 6px;
+  }
+
+  #report nav {
+    gap: 4px;
+  }
+
+  #report #download span,
+  #report #again span {
+    display: none;
+  }
+
+  #report #download,
+  #report #again {
+    width: 42px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+}
+
 @media (max-width: 650px) {
   header {
     height: 72px;
@@ -219,26 +249,13 @@ footer .ic {
     min-height: 70px;
     height: auto;
     padding: 14px 0;
-    gap: 6px;
     flex-wrap: wrap;
-  }
-
-  #report nav {
-    gap: 4px;
   }
 
   #report nav button,
   #year {
     font-size: 14px;
     padding: 8px 10px;
-  }
-
-  #report #download span {
-    display: none;
-  }
-
-  #report #download {
-    padding-inline: 7px;
   }
 
   .mast-links,
@@ -257,13 +274,19 @@ footer .ic {
   #report nav .language {
     min-width: 35px;
   }
+}
 
-  #report header:has(#year:not([hidden])) nav {
-    width: 100%;
-    justify-content: space-between;
+@media (max-width: 580px) {
+  /* The picker already displays the period next to the logo. */
+  #report header:has(#year:not([hidden])) #brand-label {
+    display: none;
   }
 
-  #report header:has(#year:not([hidden])) #year {
+  #report nav:has(#year:not([hidden])) {
+    flex: 1;
+  }
+
+  #year {
     margin-right: auto;
   }
 }
@@ -288,10 +311,6 @@ footer .ic {
 
   #report .logo {
     width: 29px;
-  }
-
-  #report #again .ic {
-    display: none;
   }
 }
 
@@ -320,16 +339,7 @@ footer .ic {
   }
 
   #report .brand {
-    font-size: 16px;
-  }
-
-  #report #again {
-    padding-inline: 7px;
-    font-size: 13px;
-  }
-
-  #report #download {
-    padding-inline: 4px;
+    font-size: min(16px, 4.35vw);
   }
 }
 
@@ -344,26 +354,24 @@ footer .ic {
   }
 }
 
-@media (max-width: 380px) {
-  #report header:has(#year[hidden]) #again span {
-    display: none;
-  }
-
-  #report header:has(#year[hidden]) #again .ic {
-    display: block;
-  }
-
-  #report header:has(#year[hidden]) #again {
-    border: 0;
-    background: transparent;
-  }
-
-  #report nav:has(#year:not([hidden])) #year {
-    max-width: 38vw;
-  }
-}
-
 @media (max-width: 365px) {
+  #report nav {
+    gap: 0;
+  }
+
+  #report #download,
+  #report #again {
+    width: 38px;
+  }
+
+  #report .logo {
+    width: 24px;
+  }
+
+  #year {
+    padding-inline: 6px;
+  }
+
   .brand {
     font-size: 16px;
   }

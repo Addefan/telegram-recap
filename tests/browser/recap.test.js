@@ -14,14 +14,14 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function open(t, file) {
+async function open(t, file, assets = []) {
   const page = await browser.newPage({ offline: true, reducedMotion: "reduce" });
   page.setDefaultTimeout(10_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("request", (request) => {
     const url = request.url();
-    if (url !== file.href && !/^(data|blob):/.test(url)) errors.push(url);
+    if (url !== file.href && !assets.includes(url) && !/^(data|blob):/.test(url)) errors.push(url);
   });
   t.after(async () => {
     await page.close();
@@ -80,6 +80,51 @@ async function loadChat(page, messages) {
     buffer: Buffer.from(JSON.stringify({ messages })),
   });
 }
+
+test("the report header fits one row and keeps the reset button accessible", async (t) => {
+  const page = await open(t, new URL("../../dist/index.html", import.meta.url));
+  const header = page.locator("#report header");
+  const reset = (name) => header.getByRole("button", { name, exact: true });
+
+  async function checkRow(width) {
+    await page.setViewportSize({ width, height: 844 });
+    await header.evaluate((el) => el.ownerDocument.fonts.ready);
+    const brand = await header.locator(".brand").boundingBox();
+    const tools = await header.locator("nav").boundingBox();
+    assert.ok(brand.x + brand.width <= tools.x, "header wraps at " + width);
+    assert.ok(tools.x + tools.width <= width);
+  }
+
+  await page.locator("#demo").click();
+  await checkRow(393);
+  assert.ok(await reset("Другой чат").locator("svg").isVisible());
+  assert.ok(await header.locator("#again span").isHidden());
+  await header.locator(".language").click();
+  for (const width of [320, 360, 393, 412, 651]) await checkRow(width);
+  assert.ok(await reset("Another chat").locator("svg").isVisible());
+  await checkRow(1024);
+  assert.ok(await header.locator("#again span").isVisible());
+
+  await page.setViewportSize({ width: 360, height: 844 });
+  await reset("Another chat").click();
+  await loadChat(page, [
+    { from: "Jo", date: "2025-12-31T12:00:00" },
+    { from: "Sam", date: "2026-01-01T12:00:00" },
+  ]);
+  await header.locator("#year").waitFor();
+  await checkRow(360);
+  assert.ok(await header.locator("#download").isVisible());
+});
+
+test("the guide uses a centered SVG arrow in the link to the app", async (t) => {
+  const guide = new URL("../../pages/guide/index.html", import.meta.url);
+  const page = await open(t, guide, [new URL("../favicon.png", guide).href]);
+  await page.setViewportSize({ width: 393, height: 844 });
+  const link = page.getByRole("link", { name: "Открыть Telegram Recap", exact: true });
+  const button = await link.boundingBox();
+  const icon = await link.locator('svg[aria-hidden="true"]').boundingBox();
+  assert.ok(Math.abs(icon.y + icon.height / 2 - (button.y + button.height / 2)) < 1);
+});
 
 test("long names wrap within the mobile voice message card", async (t) => {
   const page = await open(t, new URL("../../dist/index.html", import.meta.url));

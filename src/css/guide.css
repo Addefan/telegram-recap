@@ -178,10 +178,10 @@ li::marker {
   color: var(--on-accent);
 }
 
-.primary span {
-  font:
-    24px Arial,
-    sans-serif;
+.primary svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
 }
 
 #faq,
